@@ -1,0 +1,1327 @@
+/* style.css — Game Boy Color / GBA 復古像素美學系統 */
+
+:root {
+  --ink: #18202c;
+  --ink-soft: #3b485e;
+  --paper: #fbfaf2;
+  --paper-warm: #f2eedc;
+  --border-inner: #5a6d85;
+  --bezel-bg: #273244;
+  --bezel-accent: #1b2432;
+
+  /* 復古對戰場地色盤 */
+  --arena-sky-top: #cfead0;
+  --arena-sky-bot: #eef7e3;
+  --turf-fill: #84c97a;
+  --turf-rim: #4f9454;
+
+  /* 品牌與按鈕高對比色 */
+  --primary: #21599c;
+  --primary-hover: #1a477d;
+  --secondary: #2e7d5b;
+  --secondary-hover: #236347;
+  --danger: #b83333;
+  --danger-hover: #942626;
+  --gold: #d98a16;
+
+  /* 動態血條色 */
+  --hp-high: #34b856;
+  --hp-mid: #eba81c;
+  --hp-low: #df3a36;
+
+  /* 字體堆疊：優先像素字體，生僻字（輮、跬、鍥、鏤、螯）無縫備用清晰繁體無襯線 */
+  --font-pixel-zh: 'DotGothic16', 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+  --font-pixel-en: 'Silkscreen', 'DotGothic16', monospace;
+  --font-readable-zh: 'Noto Sans TC', 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bezel-bg);
+  color: var(--ink);
+  font-family: var(--font-pixel-zh);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 16px;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(125, 211, 252, 0.12), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(134, 239, 172, 0.1), transparent 45%);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.pixel-num {
+  font-family: var(--font-pixel-en);
+  letter-spacing: 0.03em;
+}
+
+/* ==================== 掌機外框與視窗 ==================== */
+.console-shell {
+  width: 100%;
+  max-width: 760px;
+  min-height: min(720px, calc(100dvh - 32px));
+  background: var(--paper-warm);
+  border: 4px solid var(--ink);
+  box-shadow:
+    0 0 0 4px #4a5a73,
+    0 14px 36px rgba(10, 15, 25, 0.45);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--ink);
+  color: #f8fafc;
+  border-bottom: 3px solid #3c4d66;
+  flex-shrink: 0;
+}
+
+.top-bar-left,
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.console-brand {
+  font-family: var(--font-pixel-en);
+  font-size: 0.72rem;
+  background: #334866;
+  color: #93c5fd;
+  padding: 3px 6px;
+  border: 2px solid #59759c;
+  white-space: nowrap;
+}
+
+.top-screen-label {
+  font-size: 0.9rem;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pixel-mini-btn {
+  font-family: var(--font-pixel-zh);
+  font-size: 0.82rem;
+  background: #2f3e54;
+  color: #f8fafc;
+  border: 2px solid #748cab;
+  padding: 4px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+
+.pixel-mini-btn:hover {
+  background: #415572;
+}
+
+.pixel-mini-btn:active {
+  transform: translateY(1px);
+}
+
+.game-viewport {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+/* ==================== 經典雙線像素對話框 ==================== */
+.pixel-box {
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 3px var(--paper),
+    inset 0 0 0 5px var(--border-inner),
+    4px 4px 0 rgba(24, 32, 44, 0.22);
+  padding: 14px 16px;
+}
+
+.pixel-box-sm {
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 2px var(--paper),
+    inset 0 0 0 4px var(--border-inner),
+    3px 3px 0 rgba(24, 32, 44, 0.18);
+  padding: 10px 12px;
+}
+
+/* ==================== 像素按鈕 ==================== */
+.pixel-btn {
+  font-family: var(--font-pixel-zh);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  border: 3px solid var(--ink);
+  padding: 12px 16px;
+  cursor: pointer;
+  width: 100%;
+  text-align: center;
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.25),
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    3px 3px 0 rgba(24, 32, 44, 0.25);
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.pixel-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.22);
+}
+
+.pixel-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pixel-btn-primary {
+  background: var(--primary);
+}
+.pixel-btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.pixel-btn-secondary {
+  background: var(--secondary);
+}
+.pixel-btn-secondary:hover:not(:disabled) {
+  background: var(--secondary-hover);
+}
+
+.pixel-btn-danger {
+  background: var(--danger);
+}
+.pixel-btn-danger:hover:not(:disabled) {
+  background: var(--danger-hover);
+}
+
+/* ==================== 畫面切換 ==================== */
+.screen {
+  display: none;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.screen.active {
+  display: flex;
+}
+
+/* ==================== SVG 像素圖通用樣式 ==================== */
+.pixel-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* ==================== 畫面 A：標題與道館主頁 ==================== */
+.title-hero {
+  text-align: center;
+  background: linear-gradient(180deg, #e7f4e4 0%, var(--paper) 65%);
+}
+
+.hero-kicker {
+  font-size: 0.85rem;
+  color: var(--primary);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.game-title {
+  margin: 0;
+  font-size: clamp(1.35rem, 4.2vw, 1.9rem);
+  line-height: 1.3;
+  color: var(--ink);
+  text-shadow: 2px 2px 0 rgba(33, 89, 156, 0.18);
+}
+
+.hero-showcase {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 24px;
+  margin: 16px 0 12px;
+}
+
+.hero-sprite-wrap {
+  width: 84px;
+  height: 84px;
+}
+
+.hero-enemy-float {
+  animation: gentleBob 2.2s ease-in-out infinite;
+}
+
+.hero-vs {
+  font-family: var(--font-pixel-en);
+  font-size: 1.15rem;
+  color: var(--danger);
+  align-self: center;
+  padding: 4px 8px;
+  border: 2px solid var(--ink);
+  background: #fef3c7;
+}
+
+.hero-subtitle {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.stats-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+}
+
+.stat-label {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.stat-value-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mini-badge-slot {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mini-badge-slot.locked {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+
+.stat-card strong {
+  font-size: 1.15rem;
+  color: var(--ink);
+}
+
+.home-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-footer {
+  margin-top: auto;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  padding-top: 4px;
+}
+
+/* ==================== 畫面 B：回合制戰鬥畫面 ==================== */
+.battle-arena {
+  position: relative;
+  border: 3px solid var(--ink);
+  background: linear-gradient(180deg, var(--arena-sky-top) 0%, var(--arena-sky-bot) 68%, #d4e8c4 68%, #cbe2ba 100%);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 248px;
+  overflow: hidden;
+}
+
+.attack-flash {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.attack-flash.active {
+  animation: flashBurst 0.36s ease-out;
+}
+
+.arena-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 2;
+}
+
+.arena-row-enemy {
+  align-items: flex-start;
+}
+
+.arena-row-player {
+  align-items: flex-end;
+}
+
+.status-panel {
+  width: 100%;
+  padding: 8px 10px;
+}
+
+.status-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.entity-name {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.entity-level {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.status-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 6px;
+}
+
+.type-badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: #235789;
+  color: #ffffff;
+  border: 2px solid var(--ink);
+  padding: 1px 6px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.stage-chip {
+  font-size: 0.72rem;
+  background: #e5e7eb;
+  color: var(--ink);
+  border: 2px solid var(--border-inner);
+  padding: 1px 5px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.combo-badge {
+  font-size: 0.68rem;
+  background: #fef08a;
+  color: #854d0e;
+  border: 2px solid var(--ink);
+  padding: 1px 5px;
+  white-space: nowrap;
+}
+
+.hp-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hp-tag {
+  font-size: 0.7rem;
+  background: var(--ink);
+  color: #fbbf24;
+  padding: 2px 4px;
+  line-height: 1;
+}
+
+.hp-track {
+  flex: 1;
+  height: 12px;
+  background: #28303d;
+  border: 2px solid var(--ink);
+  padding: 1px;
+  overflow: hidden;
+}
+
+.hp-fill {
+  height: 100%;
+  transition: width 0.35s ease, background-color 0.35s ease;
+}
+
+.hp-high {
+  background: var(--hp-high);
+}
+.hp-mid {
+  background: var(--hp-mid);
+}
+.hp-low {
+  background: var(--hp-low);
+}
+
+.hp-numbers {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 5px;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+
+.sprite-stage {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 98px;
+}
+
+.battle-platform {
+  position: absolute;
+  bottom: 2px;
+  width: 118px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--turf-fill);
+  border: 3px solid var(--turf-rim);
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.12);
+}
+
+.sprite-holder {
+  position: relative;
+  z-index: 2;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 10px;
+}
+
+.sprite-holder.boss-size {
+  width: 104px;
+  height: 88px;
+}
+
+/* 戰鬥角色動畫 */
+.enemy-idle {
+  animation: gentleBob 2s ease-in-out infinite;
+}
+
+.anim-enemy-hit {
+  animation: hitBlink 0.45s steps(2, end);
+}
+
+.anim-player-attack {
+  animation: playerLunge 0.32s ease-out;
+}
+
+.anim-screen-shake {
+  animation: screenShake 0.4s ease-in-out;
+}
+
+/* 下方對話與作答區 */
+.battle-console {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.dialog-box {
+  cursor: pointer;
+  min-height: 86px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dialog-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialog-tag {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: #dbeafe;
+  border: 2px solid #93c5fd;
+  padding: 1px 7px;
+}
+
+.typewriter-hint {
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.dialog-text {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+/* 2x2 招式按鈕網格 */
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.move-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  background: var(--paper);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 2px var(--paper),
+    inset 0 0 0 4px #c8d2de,
+    3px 3px 0 rgba(24, 32, 44, 0.2);
+  padding: 10px 10px;
+  cursor: pointer;
+  min-height: 60px;
+  transition: background 0.12s ease, transform 0.08s ease;
+}
+
+.move-btn:hover:not(:disabled) {
+  background: #edf5ff;
+  transform: translateY(-1px);
+}
+
+.move-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.move-btn:disabled {
+  cursor: default;
+}
+
+.move-btn.is-correct {
+  background: #dcfce7;
+  border-color: #15803d;
+}
+
+.move-btn.is-wrong {
+  background: #fee2e2;
+  border-color: #b91c1c;
+}
+
+.move-key {
+  flex-shrink: 0;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 24px;
+  height: 24px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 0.78rem;
+  margin-top: 1px;
+}
+
+.move-text {
+  font-family: var(--font-readable-zh);
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.42;
+  word-break: break-word;
+}
+
+/* 答對後的回饋面板 */
+.feedback-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f0fdf4;
+}
+
+.feedback-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.feedback-super {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #15803d;
+}
+
+.feedback-body {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+/* ==================== 畫面 C：收服文靈與徽章 ==================== */
+.capture-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.capture-banner {
+  font-size: 0.85rem;
+  font-weight: 700;
+  background: #fef3c7;
+  color: #92400e;
+  border: 2px solid var(--ink);
+  padding: 3px 10px;
+}
+
+.capture-title {
+  margin: 0;
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+
+.capture-stage {
+  position: relative;
+  width: 180px;
+  height: 136px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: radial-gradient(circle, #e0f2fe 0%, #f8fafc 70%);
+  border: 3px solid var(--ink);
+}
+
+.capture-target {
+  width: 112px;
+  height: 96px;
+  transition: transform 0.35s ease, opacity 0.35s ease;
+}
+
+.capture-target.absorbed {
+  transform: scale(0.1);
+  opacity: 0;
+}
+
+.capture-ball-wrap {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+}
+
+.capture-ball-wrap.shaking {
+  animation: ballShake 0.55s ease-in-out 3;
+}
+
+.capture-ball-wrap.caught {
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.8));
+}
+
+.capture-stars {
+  position: absolute;
+  top: 10px;
+  font-size: 1.3rem;
+  color: #f59e0b;
+  letter-spacing: 0.25em;
+  animation: popIn 0.4s ease-out;
+}
+
+.capture-message {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.badge-award-panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 3px dashed var(--border-inner);
+  padding-top: 14px;
+}
+
+.badge-showcase {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #fffbeb;
+  border: 3px solid var(--ink);
+  padding: 12px;
+  text-align: left;
+}
+
+.award-badge-sprite {
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+}
+
+.badge-award-label {
+  font-size: 0.78rem;
+  color: #92400e;
+  font-weight: 700;
+}
+
+.badge-award-name {
+  font-size: 1.15rem;
+  color: var(--ink);
+}
+
+.badge-award-meta {
+  margin: 4px 0 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.capture-done-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ==================== 畫面 D：文靈圖鑑 ==================== */
+.pokedex-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.pokedex-id {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.pokedex-title {
+  margin: 2px 0 0;
+  font-size: 1.12rem;
+}
+
+.pokedex-locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 24px 16px;
+}
+
+.pokedex-silhouette {
+  width: 112px;
+  height: 96px;
+  filter: brightness(0) opacity(0.35);
+}
+
+.pokedex-locked-text {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.pokedex-unlocked {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pokedex-evo-row {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 12px;
+  border-bottom: 2px dashed var(--border-inner);
+  margin-bottom: 12px;
+}
+
+.evo-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.evo-sprite {
+  width: 60px;
+  height: 54px;
+}
+
+.evo-arrow {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.dex-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.dex-meta-grid dt {
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+
+.dex-meta-grid dd {
+  margin: 2px 0 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.dex-section-title {
+  margin: 0 0 8px;
+  font-size: 0.98rem;
+  color: var(--primary);
+}
+
+.dex-paragraph {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.dex-list,
+.dex-quotes-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: var(--font-readable-zh);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.dex-quotes-list {
+  list-style: none;
+  padding-left: 0;
+}
+
+.dex-quotes-list li {
+  background: #f4f7fb;
+  border-left: 4px solid var(--primary);
+  padding: 8px 10px;
+}
+
+.dex-quote-text {
+  font-weight: 700;
+  color: var(--ink);
+  display: block;
+  margin-bottom: 3px;
+}
+
+.dex-quote-note {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+/* ==================== 畫面 E：眼前一黑與錯題回顧 ==================== */
+.defeat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.defeat-banner {
+  align-self: flex-start;
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: #fee2e2;
+  color: #991b1b;
+  border: 2px solid var(--ink);
+  padding: 2px 8px;
+}
+
+.defeat-title {
+  margin: 0;
+  font-size: 1.25rem;
+  color: var(--danger);
+}
+
+.defeat-sub {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.mistake-heading {
+  margin: 0 0 8px;
+  font-size: 0.96rem;
+}
+
+.mistake-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mistake-item {
+  background: #fff7f7;
+  border: 2px solid #dc2626;
+  padding: 10px 12px;
+  font-family: var(--font-readable-zh);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.mistake-q {
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--ink);
+}
+
+.mistake-ans {
+  color: #15803d;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.mistake-exp {
+  color: var(--ink-soft);
+}
+
+.defeat-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ==================== 答錯強制彈出「文言解析卡」彈窗 ==================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.72);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 3px solid var(--ink);
+}
+
+.modal-header-wrong h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--danger);
+}
+
+.modal-hp-loss {
+  font-size: 0.82rem;
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 2px solid #b91c1c;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: var(--font-readable-zh);
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.modal-counter-text {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.modal-answer-box {
+  background: #f8fafc;
+  border: 2px solid var(--border-inner);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.modal-answer-row {
+  word-break: break-word;
+}
+
+.ans-label {
+  font-weight: 700;
+}
+.ans-wrong {
+  color: #b91c1c;
+}
+.ans-right {
+  color: #15803d;
+}
+
+.modal-explain-box {
+  background: #fffbeb;
+  border: 2px solid #d97706;
+  padding: 10px;
+}
+
+.explain-label {
+  font-weight: 700;
+  color: #92400e;
+  margin-bottom: 4px;
+}
+
+.modal-explain-box p {
+  margin: 0;
+}
+
+/* ==================== 關鍵影格動畫 ==================== */
+@keyframes gentleBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes flashBurst {
+  0% { opacity: 0; }
+  25% { opacity: 0.85; }
+  55% { opacity: 0.25; }
+  80% { opacity: 0.7; }
+  100% { opacity: 0; }
+}
+
+@keyframes hitBlink {
+  0%, 100% { opacity: 1; transform: translateX(0); }
+  25% { opacity: 0.15; transform: translateX(6px); }
+  50% { opacity: 1; transform: translateX(-6px); }
+  75% { opacity: 0.15; transform: translateX(4px); }
+}
+
+@keyframes playerLunge {
+  0% { transform: translate(0, 0); }
+  45% { transform: translate(16px, -10px); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes screenShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes ballShake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-18deg) translateX(-4px); }
+  75% { transform: rotate(18deg) translateX(4px); }
+}
+
+@keyframes popIn {
+  0% { transform: scale(0.4); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ==================== 手機直屏（375x667 等小螢幕）響應式優化 ==================== */
+@media (max-width: 540px) {
+  body {
+    padding: 0;
+    background: var(--paper-warm);
+  }
+
+  .console-shell {
+    min-height: 100dvh;
+    border: none;
+    box-shadow: none;
+  }
+
+  .top-bar {
+    padding: 6px 10px;
+  }
+
+  .console-brand {
+    display: none;
+  }
+
+  .game-viewport {
+    padding: 8px 10px 12px;
+  }
+
+  .pixel-box {
+    padding: 10px 12px;
+  }
+
+  .pixel-box-sm {
+    padding: 7px 9px;
+  }
+
+  .battle-arena {
+    padding: 8px 10px;
+    min-height: 196px;
+    gap: 6px;
+  }
+
+  .arena-row {
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 6px;
+  }
+
+  .arena-row-player {
+    grid-template-columns: 0.75fr 1.25fr;
+  }
+
+  .entity-name {
+    font-size: 0.84rem;
+  }
+
+  .entity-level,
+  .combo-badge,
+  .hp-numbers {
+    font-size: 0.68rem;
+  }
+
+  .type-badge,
+  .stage-chip {
+    font-size: 0.66rem;
+    padding: 1px 4px;
+  }
+
+  .sprite-stage {
+    min-height: 76px;
+  }
+
+  .battle-platform {
+    width: 88px;
+    height: 22px;
+  }
+
+  .sprite-holder {
+    width: 68px;
+    height: 68px;
+    margin-bottom: 8px;
+  }
+
+  .sprite-holder.boss-size {
+    width: 80px;
+    height: 68px;
+  }
+
+  .dialog-box {
+    min-height: 72px;
+    padding: 9px 10px;
+  }
+
+  .dialog-text {
+    font-size: 0.9rem;
+    line-height: 1.45;
+  }
+
+  .options-grid {
+    gap: 7px;
+  }
+
+  .move-btn {
+    padding: 8px 7px;
+    gap: 6px;
+    min-height: 54px;
+  }
+
+  .move-key {
+    width: 20px;
+    height: 20px;
+    font-size: 0.7rem;
+  }
+
+  .move-text {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .capture-done-actions,
+  .defeat-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-sprite-wrap {
+    width: 68px;
+    height: 68px;
+  }
+}
