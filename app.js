@@ -10,15 +10,25 @@ import {
 
 const PROGRESS_STORAGE_KEY = 'chinesemon_progress_v1';
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
+const TOTAL_GYMS = 12;
+const QUICK_MODE_PER_STAGE = 3;
+
+const STAGE_VISUAL_META = {
+  1: { spriteId: 'stage1', attackName: '蓼藍染葉', isBoss: false },
+  2: { spriteId: 'stage2', attackName: '寒冰凝氣', isBoss: false },
+  3: { spriteId: 'stage3', attackName: '積土成山壓頂', isBoss: true }
+};
 
 // 全域狀態
 let gymData = null;
+let selectedMode = 'quick'; // 'quick' (9 題隨機) | 'all' (58 題順序)
 let progress = loadProgress();
 let resetConfirmTimer = null;
 let typewriterTimer = null;
 let typewriterFullText = '';
 
 const battle = {
+  runStages: [],
   stageIndex: 0,
   questionIndexInStage: 0,
   globalQuestionIndex: 0,
@@ -26,6 +36,7 @@ const battle = {
   playerHp: 100,
   maxPlayerHp: 100,
   enemyHp: 100,
+  stageCorrectCount: 0,
   combo: 0,
   correctCount: 0,
   answeredCount: 0,
@@ -57,6 +68,9 @@ const el = {
   homeBadgeIcon: document.getElementById('home-badge-icon'),
   homeBadgeCount: document.getElementById('home-badge-count'),
   homeBestAccuracy: document.getElementById('home-best-accuracy'),
+  homeBankInfo: document.getElementById('home-bank-info'),
+  modeQuick: document.getElementById('mode-quick'),
+  modeAll: document.getElementById('mode-all'),
   btnEnterGym: document.getElementById('btn-enter-gym'),
   btnOpenPokedex: document.getElementById('btn-open-pokedex'),
   btnResetProgress: document.getElementById('btn-reset-progress'),
@@ -119,6 +133,8 @@ const el = {
   dexSource: document.getElementById('dex-source'),
   dexElement: document.getElementById('dex-element'),
   dexThesis: document.getElementById('dex-thesis'),
+  dexStructureCard: document.getElementById('dex-structure-card'),
+  dexStructure: document.getElementById('dex-structure'),
   dexRhetoricList: document.getElementById('dex-rhetoric-list'),
   dexQuotesList: document.getElementById('dex-quotes-list'),
 
@@ -135,6 +151,117 @@ const el = {
   modalExplanationText: document.getElementById('modal-explanation-text'),
   btnModalContinue: document.getElementById('btn-modal-continue')
 };
+
+// ==================== 文字安全格式化（支援【關鍵字】高亮） ====================
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function formatRichText(str) {
+  return escapeHtml(str).replace(/【([^】]+)】/g, '<span class="hl-key">$1</span>');
+}
+
+function shuffleArray(items) {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// ==================== 題庫標準化（兼容新舊 JSON 格式） ====================
+function normalizeGymData(raw) {
+  const gymId = raw.gymId || raw.id || 'quanxue';
+  const elementType = raw.elementType || raw.element || '儒家系';
+  const badgeName = raw.badgeName || raw.badge?.name || '勸學徽章';
+  const badgeId = raw.badge?.id || `badge-${gymId}`;
+
+  const allQuestions = Array.isArray(raw.questions) ? raw.questions : [];
+  const stages = (raw.stages || []).map((st) => {
+    const stageNum = st.stage;
+    const visual = STAGE_VISUAL_META[stageNum] || STAGE_VISUAL_META[3];
+    const stageQs = Array.isArray(st.questions)
+      ? st.questions
+      : allQuestions.filter((q) => q.stage === stageNum);
+
+    const normalizedQs = stageQs.map((q) => {
+      const optsArray = Array.isArray(q.options)
+        ? q.options
+        : OPTION_LABELS.map((key) => q.options?.[key] ?? '');
+      const answerIndex =
+        typeof q.answerIndex === 'number'
+          ? q.answerIndex
+          : Math.max(0, OPTION_LABELS.indexOf(String(q.answer || 'A').toUpperCase()));
+
+      return {
+        id: q.id,
+        stage: stageNum,
+        section: q.section || st.category || '',
+        tag: q.tag || `第 ${stageNum} 關・${q.section || st.category || ''}`,
+        question: q.question,
+        options: optsArray,
+        answerIndex,
+        explanation: q.explanation || ''
+      };
+    });
+
+    return {
+      stage: stageNum,
+      description: st.description || '',
+      isBoss: Boolean(st.isBoss ?? visual.isBoss),
+      enemy: {
+        name: st.enemy?.name || st.enemyName || `第 ${stageNum} 關文靈`,
+        level: st.enemy?.level || st.level || stageNum,
+        element: st.enemy?.element || elementType,
+        spriteId: st.enemy?.spriteId || visual.spriteId,
+        attackName: st.enemy?.attackName || visual.attackName
+      },
+      questions: normalizedQs
+    };
+  });
+
+  const totalQuestions = stages.reduce((sum, s) => sum + s.questions.length, 0);
+
+  return {
+    id: gymId,
+    totalGyms: raw.totalGyms || TOTAL_GYMS,
+    title: raw.title || '《勸學》（節錄）',
+    author: raw.author || '荀子',
+    source: raw.source || '《荀子·勸學》',
+    element: elementType,
+    badge: {
+      id: badgeId,
+      name: badgeName
+    },
+    spiritName: raw.spiritFamily?.name || '青藍靈',
+    totalQuestions,
+    stages,
+    pokedex: raw.pokedex || {}
+  };
+}
+
+// 依模式組裝本場對戰題目（快速精選戰自動排除獨立出現的「承上題」以免語境斷裂）
+function buildBattleStages(mode) {
+  return gymData.stages.map((st) => {
+    let picked;
+    if (mode === 'all') {
+      picked = [...st.questions];
+    } else {
+      const standalone = st.questions.filter((q) => !q.question.startsWith('承上題'));
+      const pool = standalone.length >= QUICK_MODE_PER_STAGE ? standalone : st.questions;
+      picked = shuffleArray(pool).slice(0, Math.min(QUICK_MODE_PER_STAGE, pool.length));
+    }
+    return {
+      ...st,
+      questions: picked
+    };
+  });
+}
 
 // ==================== 本地存檔工具 ====================
 function defaultProgress() {
@@ -199,6 +326,14 @@ function syncMuteButton() {
   el.muteText.textContent = muted ? '已靜音' : '音效開';
 }
 
+function syncModeButtons() {
+  const isQuick = selectedMode === 'quick';
+  el.modeQuick.classList.toggle('active', isQuick);
+  el.modeQuick.setAttribute('aria-checked', String(isQuick));
+  el.modeAll.classList.toggle('active', !isQuick);
+  el.modeAll.setAttribute('aria-checked', String(!isQuick));
+}
+
 // ==================== 畫面 A：主頁渲染 ====================
 function renderHome() {
   el.homePlayerSprite.innerHTML = getPlayerSprite();
@@ -211,6 +346,12 @@ function renderHome() {
   el.homeBestAccuracy.textContent =
     progress.bestAccuracy !== null ? `${progress.bestAccuracy}%` : '--%';
 
+  if (el.homeBankInfo) {
+    el.homeBankInfo.textContent = `MVP 篇章：《勸學》（${gymData.totalQuestions} 題完整題庫）`;
+  }
+  el.modeAll.textContent = `📚 全題庫特訓（${gymData.totalQuestions} 題順序）`;
+  syncModeButtons();
+
   // 還原重置按鈕文字
   clearTimeout(resetConfirmTimer);
   resetConfirmTimer = null;
@@ -221,13 +362,15 @@ function renderHome() {
 // ==================== 畫面 B：回合制戰鬥 ====================
 function startGymBattle() {
   audio.playClick();
+  battle.runStages = buildBattleStages(selectedMode);
   battle.stageIndex = 0;
   battle.questionIndexInStage = 0;
   battle.globalQuestionIndex = 0;
-  battle.totalQuestions = gymData.stages.reduce((sum, s) => sum + s.questions.length, 0);
+  battle.totalQuestions = battle.runStages.reduce((sum, s) => sum + s.questions.length, 0);
   battle.playerHp = 100;
   battle.maxPlayerHp = 100;
   battle.enemyHp = 100;
+  battle.stageCorrectCount = 0;
   battle.combo = 0;
   battle.correctCount = 0;
   battle.answeredCount = 0;
@@ -242,7 +385,7 @@ function startGymBattle() {
 }
 
 function getCurrentStage() {
-  return gymData.stages[battle.stageIndex];
+  return battle.runStages[battle.stageIndex];
 }
 
 function getCurrentQuestion() {
@@ -254,11 +397,12 @@ function loadStageEnemy() {
   const stage = getCurrentStage();
   const enemy = stage.enemy;
   battle.enemyHp = 100;
+  battle.stageCorrectCount = 0;
 
   el.enemyName.textContent = enemy.name;
   el.enemyLevel.textContent = `LV.${enemy.level}`;
   el.enemyElement.textContent = enemy.element;
-  el.stageIndicator.textContent = `第 ${stage.stage}/${gymData.stages.length} 關`;
+  el.stageIndicator.textContent = `第 ${stage.stage}/${battle.runStages.length} 關`;
 
   el.enemySpriteBox.innerHTML = getEnemySprite(enemy.spriteId);
   el.enemySpriteBox.classList.toggle('boss-size', Boolean(stage.isBoss));
@@ -301,14 +445,14 @@ function renderCurrentQuestion() {
     const btn = el.optionBtns[idx];
     btn.disabled = false;
     btn.classList.remove('is-correct', 'is-wrong');
-    btn.querySelector('.move-text').textContent = optText;
+    btn.querySelector('.move-text').innerHTML = formatRichText(optText);
   });
 
   updatePlayerStatusUI();
   startTypewriter(q.question);
 }
 
-// 打字機逐字顯示效果（點擊對話框即時顯示全文）
+// 打字機逐字顯示效果（點擊對話框即時顯示全文與高亮）
 function startTypewriter(text) {
   stopTypewriter();
   typewriterFullText = text;
@@ -317,18 +461,18 @@ function startTypewriter(text) {
 
   let idx = 0;
   typewriterTimer = setInterval(() => {
-    idx++;
+    idx += 2;
     el.dialogText.textContent = typewriterFullText.slice(0, idx);
     if (idx >= typewriterFullText.length) {
       finishTypewriter();
     }
-  }, 22);
+  }, 24);
 }
 
 function finishTypewriter() {
   stopTypewriter();
   if (typewriterFullText) {
-    el.dialogText.textContent = typewriterFullText;
+    el.dialogText.innerHTML = formatRichText(typewriterFullText);
   }
   el.typewriterHint.textContent = '請選擇下方招式作答';
 }
@@ -342,7 +486,6 @@ function stopTypewriter() {
 
 function triggerTempClass(node, className, durationMs = 460) {
   node.classList.remove(className);
-  // 強制重排以重播動畫
   void node.offsetWidth;
   node.classList.add(className);
   setTimeout(() => node.classList.remove(className), durationMs);
@@ -358,19 +501,19 @@ function handleOptionSelect(selectedIndex) {
   const isCorrect = selectedIndex === q.answerIndex;
   battle.answeredCount++;
 
-  // 鎖定所有招式按鈕
   el.optionBtns.forEach((btn) => {
     btn.disabled = true;
   });
 
   if (isCorrect) {
     battle.correctCount++;
+    battle.stageCorrectCount++;
     battle.combo++;
     el.optionBtns[selectedIndex].classList.add('is-correct');
 
-    // 計算本關每題傷害（每關 2 題各扣 50%）
-    const damage = Math.ceil(100 / stage.questions.length);
-    battle.enemyHp = Math.max(0, battle.enemyHp - damage);
+    const totalStageQs = stage.questions.length;
+    const remaining = Math.max(0, totalStageQs - battle.stageCorrectCount);
+    battle.enemyHp = Math.round((remaining / totalStageQs) * 100);
 
     audio.playAttack();
     audio.playHit();
@@ -408,8 +551,12 @@ function handleOptionSelect(selectedIndex) {
 
     // 強制彈出「文言解析卡」
     el.modalCounterText.textContent = `${stage.enemy.name}使出「${stage.enemy.attackName}」反擊！訓練家失去 25 HP。`;
-    el.modalUserAnswer.textContent = `${OPTION_LABELS[selectedIndex]}. ${q.options[selectedIndex]}`;
-    el.modalCorrectAnswer.textContent = `${OPTION_LABELS[q.answerIndex]}. ${q.options[q.answerIndex]}`;
+    el.modalUserAnswer.innerHTML = formatRichText(
+      `${OPTION_LABELS[selectedIndex]}. ${q.options[selectedIndex]}`
+    );
+    el.modalCorrectAnswer.innerHTML = formatRichText(
+      `${OPTION_LABELS[q.answerIndex]}. ${q.options[q.answerIndex]}`
+    );
     el.modalExplanationText.textContent = q.explanation;
     el.modalExplanation.classList.remove('hidden');
   }
@@ -418,7 +565,6 @@ function handleOptionSelect(selectedIndex) {
 function advanceBattle() {
   audio.playClick();
 
-  // 若玩家 HP 歸零，進入「眼前一黑」錯題回顧
   if (battle.playerHp <= 0) {
     enterDefeatScreen();
     return;
@@ -433,11 +579,10 @@ function advanceBattle() {
     return;
   }
 
-  // 進入下一關敵人，或通關進入收服畫面
   battle.stageIndex++;
   battle.questionIndexInStage = 0;
 
-  if (battle.stageIndex < gymData.stages.length) {
+  if (battle.stageIndex < battle.runStages.length) {
     audio.playStageClear();
     loadStageEnemy();
     renderCurrentQuestion();
@@ -480,7 +625,6 @@ function handleThrowSpiritBall() {
   el.btnThrowBall.classList.add('hidden');
   el.captureMessage.textContent = '投擲文靈球！搖晃中……';
 
-  // 吸收動畫 + 文靈球搖晃三次
   el.captureTargetSprite.classList.add('absorbed');
   el.captureBallWrap.classList.remove('hidden');
   el.captureBallWrap.classList.add('shaking');
@@ -493,9 +637,8 @@ function handleThrowSpiritBall() {
     el.captureBallWrap.classList.remove('shaking');
     el.captureBallWrap.classList.add('caught');
     el.captureStars.classList.remove('hidden');
-    el.captureMessage.textContent = `太好了！成功收服「${gymData.spiritFamily.name}」，並解鎖《勸學》文靈圖鑑！`;
+    el.captureMessage.textContent = `太好了！成功收服「${gymData.spiritName}」，並解鎖《勸學》文靈圖鑑！`;
 
-    // 寫入徽章與圖鑑解鎖進度至 localStorage
     if (!progress.badges.includes(gymData.badge.id)) {
       progress.badges.push(gymData.badge.id);
     }
@@ -529,19 +672,35 @@ function renderPokedex() {
   el.dexSprite3.innerHTML = getEnemySprite('stage3');
 
   el.dexTitle.textContent = gymData.title;
-  el.dexAuthor.textContent = `${gymData.author}（${gymData.dynasty}）`;
+  el.dexAuthor.textContent = gymData.author;
   el.dexSource.textContent = gymData.source;
   el.dexElement.textContent = gymData.element;
-  el.dexThesis.textContent = gymData.pokedex.centralThesis;
 
-  el.dexRhetoricList.innerHTML = gymData.pokedex.rhetoricAndArguments
-    .map((item) => `<li><strong>${item.name}：</strong>${item.detail}</li>`)
+  const dex = gymData.pokedex;
+  el.dexThesis.textContent = dex.coreThesis || dex.centralThesis || '';
+
+  if (dex.structure) {
+    el.dexStructureCard.classList.remove('hidden');
+    el.dexStructure.textContent = dex.structure;
+  } else {
+    el.dexStructureCard.classList.add('hidden');
+  }
+
+  const techniques = dex.keyTechniques || dex.rhetoricAndArguments || [];
+  el.dexRhetoricList.innerHTML = techniques
+    .map((item) =>
+      typeof item === 'string'
+        ? `<li>${escapeHtml(item)}</li>`
+        : `<li><strong>${escapeHtml(item.name)}：</strong>${escapeHtml(item.detail)}</li>`
+    )
     .join('');
 
-  el.dexQuotesList.innerHTML = gymData.pokedex.keyQuotes
-    .map(
-      (q) =>
-        `<li><span class="dex-quote-text">「${q.quote}」</span><span class="dex-quote-note">${q.note}</span></li>`
+  const quotes = dex.keyQuotes || [];
+  el.dexQuotesList.innerHTML = quotes
+    .map((q) =>
+      typeof q === 'string'
+        ? `<li><span class="dex-quote-text">「${escapeHtml(q)}」</span></li>`
+        : `<li><span class="dex-quote-text">「${escapeHtml(q.quote)}」</span><span class="dex-quote-note">${escapeHtml(q.note)}</span></li>`
     )
     .join('');
 }
@@ -562,9 +721,9 @@ function enterDefeatScreen() {
     .map(
       (m, idx) => `
       <li class="mistake-item">
-        <div class="mistake-q">${idx + 1}. [${m.tag}] ${m.question}</div>
-        <div class="mistake-ans">正確答案：${m.correctAnswer}</div>
-        <div class="mistake-exp">解析：${m.explanation}</div>
+        <div class="mistake-q">${idx + 1}. [${escapeHtml(m.tag)}] ${formatRichText(m.question)}</div>
+        <div class="mistake-ans">正確答案：${formatRichText(m.correctAnswer)}</div>
+        <div class="mistake-exp">解析：${escapeHtml(m.explanation)}</div>
       </li>
     `
     )
@@ -584,6 +743,18 @@ function bindEvents() {
     audio.playClick();
     el.modalExplanation.classList.add('hidden');
     showScreen('home');
+  });
+
+  el.modeQuick.addEventListener('click', () => {
+    audio.playClick();
+    selectedMode = 'quick';
+    syncModeButtons();
+  });
+
+  el.modeAll.addEventListener('click', () => {
+    audio.playClick();
+    selectedMode = 'all';
+    syncModeButtons();
   });
 
   el.btnEnterGym.addEventListener('click', startGymBattle);
@@ -610,7 +781,6 @@ function bindEvents() {
     showScreen('home');
   });
 
-  // 兩段式安全重置進度（避免瀏覽器原生 confirm 彈窗打斷操作）
   el.btnResetProgress.addEventListener('click', () => {
     audio.playClick();
     if (el.btnResetProgress.dataset.armed !== 'true') {
@@ -629,14 +799,12 @@ function bindEvents() {
     renderHome();
   });
 
-  // 點擊對話框即時顯示全文
   el.dialogBox.addEventListener('click', () => {
     if (typewriterTimer) {
       finishTypewriter();
     }
   });
 
-  // 選項按鈕點擊
   el.optionBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.index);
@@ -644,16 +812,13 @@ function bindEvents() {
     });
   });
 
-  // 答對後繼續
   el.btnCorrectContinue.addEventListener('click', advanceBattle);
 
-  // 答錯解析卡點擊繼續
   el.btnModalContinue.addEventListener('click', () => {
     el.modalExplanation.classList.add('hidden');
     advanceBattle();
   });
 
-  // 投擲文靈球
   el.btnThrowBall.addEventListener('click', handleThrowSpiritBall);
 }
 
@@ -664,7 +829,8 @@ async function init() {
   try {
     const res = await fetch('./data/quanxue.json');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    gymData = await res.json();
+    const raw = await res.json();
+    gymData = normalizeGymData(raw);
     renderHome();
   } catch (err) {
     console.error('載入題庫失敗：', err);

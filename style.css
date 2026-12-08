@@ -347,6 +347,45 @@ body {
   color: var(--ink);
 }
 
+.mode-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mode-label {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.mode-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mode-pill {
+  font-family: var(--font-pixel-zh);
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: #edf2f7;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  padding: 8px 6px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.mode-pill:hover {
+  background: #dbeafe;
+}
+
+.mode-pill.active {
+  background: var(--ink);
+  color: #fef08a;
+}
+
 .home-actions {
   display: flex;
   flex-direction: column;
@@ -606,10 +645,19 @@ body {
 .dialog-text {
   margin: 0;
   font-family: var(--font-readable-zh);
-  font-size: 1rem;
+  font-size: 0.96rem;
   font-weight: 700;
   line-height: 1.55;
   color: var(--ink);
+  white-space: pre-line;
+}
+
+.hl-key {
+  background: #fef08a;
+  color: #991b1b;
+  padding: 0 3px;
+  border-bottom: 2px solid #d97706;
+  font-weight: 700;
 }
 
 /* 2x2 招式按鈕網格 */

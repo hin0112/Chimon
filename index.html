@@ -54,6 +54,18 @@
           </div>
         </div>
 
+        <div class="mode-selector pixel-box-sm" role="radiogroup" aria-label="選擇挑戰模式">
+          <span class="mode-label">挑戰模式</span>
+          <div class="mode-options">
+            <button id="mode-quick" class="mode-pill active" type="button" data-mode="quick" aria-checked="true">
+              ⚡ 道館精選戰（9 題隨機）
+            </button>
+            <button id="mode-all" class="mode-pill" type="button" data-mode="all" aria-checked="false">
+              📚 全題庫特訓（58 題順序）
+            </button>
+          </div>
+        </div>
+
         <nav class="home-actions" aria-label="主選單">
           <button id="btn-enter-gym" class="pixel-btn pixel-btn-primary" type="button">
             ▶ 進入《勸學》道館
@@ -67,7 +79,7 @@
         </nav>
 
         <footer class="home-footer">
-          <span>MVP 篇章：《勸學》（荀子）</span>
+          <span id="home-bank-info">MVP 篇章：《勸學》（58 題完整題庫）</span>
           <span>・</span>
           <span>其餘 11 篇道館待擴充</span>
         </footer>
@@ -261,6 +273,11 @@
           <article class="dex-section pixel-box">
             <h3 class="dex-section-title">◆ 中心論點</h3>
             <p id="dex-thesis" class="dex-paragraph"></p>
+          </article>
+
+          <article id="dex-structure-card" class="dex-section pixel-box">
+            <h3 class="dex-section-title">◆ 文章結構脈絡</h3>
+            <p id="dex-structure" class="dex-paragraph"></p>
           </article>
 
           <article class="dex-section pixel-box">
