@@ -115,6 +115,14 @@ class RetroAudioEngine {
     });
   }
 
+  // 補血回復音效（經典寶可夢中心風格上行琶音）
+  playHeal() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((n, idx) => {
+      this._playTone({ freq: n, duration: 0.085, type: 'triangle', volume: 0.095, delay: idx * 0.06 });
+    });
+  }
+
   // 投擲文靈球搖晃聲
   playBallShake(delay = 0) {
     this._playTone({ freq: 340, endFreq: 460, duration: 0.09, type: 'triangle', volume: 0.09, delay });

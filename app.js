@@ -28,6 +28,8 @@ let typewriterTimer = null;
 let typewriterFullText = '';
 
 const battle = {
+  mode: 'quick',
+  potions: 0,
   runStages: [],
   stageIndex: 0,
   questionIndexInStage: 0,
@@ -89,6 +91,9 @@ const el = {
   playerHpText: document.getElementById('player-hp-text'),
   comboBadge: document.getElementById('combo-badge'),
   questionProgress: document.getElementById('question-progress'),
+  healActionRow: document.getElementById('heal-action-row'),
+  btnUsePotion: document.getElementById('btn-use-potion'),
+  potionCount: document.getElementById('potion-count'),
   dialogBox: document.getElementById('dialog-box'),
   questionTag: document.getElementById('question-tag'),
   typewriterHint: document.getElementById('typewriter-hint'),
@@ -349,7 +354,7 @@ function renderHome() {
   if (el.homeBankInfo) {
     el.homeBankInfo.textContent = `MVP 篇章：《勸學》（${gymData.totalQuestions} 題完整題庫）`;
   }
-  el.modeAll.textContent = `📚 全題庫特訓（${gymData.totalQuestions} 題順序）`;
+  el.modeAll.textContent = `📚 全題庫特訓（${gymData.totalQuestions} 題・含補血）`;
   syncModeButtons();
 
   // 還原重置按鈕文字
@@ -362,6 +367,8 @@ function renderHome() {
 // ==================== 畫面 B：回合制戰鬥 ====================
 function startGymBattle() {
   audio.playClick();
+  battle.mode = selectedMode;
+  battle.potions = selectedMode === 'all' ? 3 : 0;
   battle.runStages = buildBattleStages(selectedMode);
   battle.stageIndex = 0;
   battle.questionIndexInStage = 0;
@@ -431,6 +438,34 @@ function updatePlayerStatusUI() {
   el.playerHpText.textContent = `${battle.playerHp} / ${battle.maxPlayerHp}`;
   el.comboBadge.textContent = `COMBO ${battle.combo}`;
   el.questionProgress.textContent = `題目 ${Math.min(battle.globalQuestionIndex + 1, battle.totalQuestions)} / ${battle.totalQuestions}`;
+
+  // 全題庫特訓模式顯示「文言傷藥」補血按鈕
+  const showHealBar = battle.mode === 'all';
+  el.healActionRow.classList.toggle('hidden', !showHealBar);
+  if (showHealBar) {
+    el.potionCount.textContent = `x${battle.potions}`;
+    el.btnUsePotion.disabled =
+      battle.potions <= 0 || battle.playerHp <= 0 || battle.playerHp >= battle.maxPlayerHp;
+  }
+}
+
+function healPlayer(amount) {
+  const before = battle.playerHp;
+  battle.playerHp = Math.min(battle.maxPlayerHp, battle.playerHp + amount);
+  const gained = battle.playerHp - before;
+  if (gained > 0) {
+    audio.playHeal();
+    triggerTempClass(el.playerSpriteBox, 'anim-player-heal', 580);
+    updatePlayerStatusUI();
+  }
+  return gained;
+}
+
+function handleUsePotion() {
+  if (battle.mode !== 'all' || battle.potions <= 0) return;
+  if (battle.playerHp <= 0 || battle.playerHp >= battle.maxPlayerHp) return;
+  battle.potions--;
+  healPlayer(50);
 }
 
 function renderCurrentQuestion() {
@@ -524,7 +559,17 @@ function handleOptionSelect(selectedIndex) {
     updateHpBar(el.enemyHpBar, battle.enemyHp);
     updatePlayerStatusUI();
 
-    el.correctComboNote.textContent = battle.combo >= 2 ? `COMBO x${battle.combo}!` : '命中弱點！';
+    // 全題庫特訓模式：每連續答對 3 題自動回血 +25 HP
+    let comboHealGained = 0;
+    if (battle.mode === 'all' && battle.combo > 0 && battle.combo % 3 === 0) {
+      comboHealGained = healPlayer(25);
+    }
+
+    if (comboHealGained > 0) {
+      el.correctComboNote.textContent = `COMBO x${battle.combo}・💚回血 +${comboHealGained} HP!`;
+    } else {
+      el.correctComboNote.textContent = battle.combo >= 2 ? `COMBO x${battle.combo}!` : '命中弱點！';
+    }
     el.correctExplanation.textContent = q.explanation;
     el.optionsGrid.classList.add('hidden');
     el.correctFeedbackPanel.classList.remove('hidden');
@@ -584,6 +629,9 @@ function advanceBattle() {
 
   if (battle.stageIndex < battle.runStages.length) {
     audio.playStageClear();
+    if (battle.mode === 'all' && battle.playerHp < battle.maxPlayerHp) {
+      healPlayer(25);
+    }
     loadStageEnemy();
     renderCurrentQuestion();
   } else {
@@ -820,6 +868,7 @@ function bindEvents() {
   });
 
   el.btnThrowBall.addEventListener('click', handleThrowSpiritBall);
+  el.btnUsePotion.addEventListener('click', handleUsePotion);
 }
 
 async function init() {
