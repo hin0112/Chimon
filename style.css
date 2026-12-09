@@ -2245,7 +2245,251 @@ body {
   pointer-events: none;
 }
 
+/* ==================== 畫面 0：初代小精靈風格開始頁 ==================== */
+.screen-title {
+  justify-content: center;
+  align-items: center;
+}
+
+.gb-title-card {
+  width: 100%;
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 22px 20px;
+  background: linear-gradient(180deg, #eef7e3 0%, #fbfaf2 55%, #f2eedc 100%);
+}
+
+.gb-version-ribbon {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  background: var(--ink);
+  color: #fde047;
+  padding: 4px 12px;
+  border: 2px solid #59759c;
+}
+
+.gb-logo-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gb-main-logo {
+  font-size: clamp(2.1rem, 7vw, 3.1rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #1d4ed8;
+  text-shadow:
+    3px 3px 0 #fde047,
+    5px 5px 0 var(--ink);
+  line-height: 1.15;
+}
+
+.gb-sub-logo {
+  font-size: clamp(1rem, 3.2vw, 1.25rem);
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: 0.06em;
+}
+
+.gb-stage {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  min-height: 174px;
+  background: linear-gradient(180deg, #d7efd4 0%, #eff8e6 72%, #c9e2b8 72%, #b9d6a5 100%);
+  border: 3px solid var(--ink);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 28px;
+  padding: 16px 14px 20px;
+  overflow: hidden;
+}
+
+.gb-stage-floor {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 10px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(79, 148, 84, 0.35);
+  border: 2px solid rgba(79, 148, 84, 0.55);
+}
+
+.gb-trainer-wrap {
+  position: relative;
+  z-index: 2;
+  width: 104px;
+  height: 104px;
+}
+
+.gb-spirit-wrap {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.gb-spirit-wrap canvas {
+  width: 120px;
+  height: 120px;
+}
+
+.gb-spirit-slide {
+  animation: gbSlideIn 0.4s steps(4, end);
+}
+
+.gb-spirit-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: var(--ink);
+  color: #fef08a;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+
+.gb-start-btn {
+  max-width: 360px;
+  font-size: 1.06rem;
+  padding: 13px 18px;
+  animation: startPulse 1.4s steps(2, end) infinite;
+}
+
+.gb-press-hint {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.gb-footer-meta {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  border-top: 2px dashed var(--border-inner);
+  padding-top: 10px;
+  width: 100%;
+}
+
+@keyframes gbSlideIn {
+  0% { opacity: 0; transform: translateX(32px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes startPulse {
+  0%, 100% { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 3px 3px 0 rgba(24, 32, 44, 0.25); }
+  50% { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 0 0 3px #facc15, 3px 3px 0 rgba(24, 32, 44, 0.25); }
+}
+
+/* ==================== 文靈圖鑑：課文總結精讀卡 ==================== */
+.dex-study-details {
+  margin-top: 4px;
+  border: 2px solid var(--ink);
+  background: #f8fafc;
+}
+
+.dex-study-summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--primary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.dex-study-summary::-webkit-details-marker {
+  display: none;
+}
+
+.dex-study-summary::after {
+  content: '▼ 展開';
+  font-size: 0.74rem;
+  color: #fde047;
+}
+
+.dex-study-details[open] .dex-study-summary::after {
+  content: '▲ 收合';
+}
+
+.dex-study-body {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: var(--font-readable-zh);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.dex-study-block h4 {
+  margin: 0 0 4px;
+  font-family: var(--font-pixel-zh);
+  font-size: 0.88rem;
+  color: var(--primary);
+}
+
+.dex-study-block p {
+  margin: 0;
+}
+
+.dex-study-block ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dex-quote-pills {
+  list-style: none !important;
+  padding-left: 0 !important;
+  gap: 6px !important;
+}
+
+.dex-quote-pills li {
+  background: #fffbeb;
+  border-left: 4px solid #d97706;
+  padding: 5px 8px;
+  font-weight: 700;
+  color: #78350f;
+}
+
 @media (max-width: 540px) {
+  .gb-title-card {
+    padding: 16px 12px;
+    gap: 11px;
+  }
+
+  .gb-stage {
+    min-height: 148px;
+    gap: 14px;
+    padding: 12px 10px 18px;
+  }
+
+  .gb-trainer-wrap {
+    width: 82px;
+    height: 82px;
+  }
+
+  .gb-spirit-wrap canvas {
+    width: 96px;
+    height: 96px;
+  }
+
   .top-bar {
     padding: 6px 8px;
     gap: 6px;

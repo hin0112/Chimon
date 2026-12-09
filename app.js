@@ -14,11 +14,22 @@ import {
   playElementVfx
 } from './js/vfx.js?v=3';
 import { exportMistakesAsTxt, exportMistakesAsPng } from './export.js?v=3';
+import { POKEDEX_NOTES } from './js/pokedex_notes.js?v=5';
 
 const PROGRESS_STORAGE_KEY = 'chinesemon_progress_v2';
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 const UNIT_NUM_ZH = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三'];
 const BASE_UNLOCKED_ELEMENTS = ['儒家系', '山水系'];
+
+const TITLE_SHOWCASE_LIST = [
+  { gymId: 'quanxue', stage: 3, label: 'Lv.3 館主荀子・積土巨龍' },
+  { gymId: 'lunren', stage: 3, label: 'Lv.3 館主孔子・克己聖龍' },
+  { gymId: 'xiaoyao', stage: 3, label: 'Lv.3 館主莊子・無何有鯤鵬' },
+  { gymId: 'yueyang', stage: 3, label: 'Lv.3 館主范仲淹・先憂金鳳' },
+  { gymId: 'shisanshou', stage: 3, label: 'Lv.3 館主詩聖杜甫・登樓鳳凰' },
+  { gymId: 'cisanshou', stage: 3, label: 'Lv.3 館主稼軒・燈火闌珊靈' },
+  { gymId: 'hidden_cross', stage: 3, label: 'Lv.3 隱藏冠軍・文言宗師' }
+];
 
 const ELEMENT_ATTACKS = {
   儒家系: ['克己復禮', '仁義兼修', '聖賢正氣'],
@@ -43,6 +54,8 @@ let pendingUnlockCelebration = false;
 let teacherPreviewMode = false;
 let secretTapCount = 0;
 let secretTapTimer = null;
+let titleShowcaseTimer = null;
+let titleShowcaseIndex = 0;
 let resetConfirmTimer = null;
 let typewriterTimer = null;
 let typewriterFullText = '';
@@ -83,8 +96,9 @@ const el = {
   muteIcon: document.getElementById('mute-icon'),
   muteText: document.getElementById('mute-text'),
 
-  // 六個畫面
+  // 七個畫面
   screens: {
+    title: document.getElementById('screen-title'),
     home: document.getElementById('screen-home'),
     battle: document.getElementById('screen-battle'),
     capture: document.getElementById('screen-capture'),
@@ -92,6 +106,12 @@ const el = {
     defeat: document.getElementById('screen-defeat'),
     review: document.getElementById('screen-review')
   },
+
+  // 開始頁
+  titlePlayerCanvas: document.getElementById('title-player-canvas'),
+  titleSpiritCanvas: document.getElementById('title-spirit-canvas'),
+  titleSpiritLabel: document.getElementById('title-spirit-label'),
+  btnStartGame: document.getElementById('btn-start-game'),
 
   // 主頁大地圖
   homePlayerSprite: document.getElementById('home-player-sprite'),
@@ -444,6 +464,7 @@ function isHiddenGymUnlocked() {
 
 // ==================== 畫面切換與頂部列 ====================
 const SCREEN_LABELS = {
+  title: '中文小精寶',
   home: '十二道館大地圖',
   battle: '道館對戰',
   capture: '收服文靈',
@@ -452,8 +473,36 @@ const SCREEN_LABELS = {
   review: '錯題溫習報告'
 };
 
+function startTitleShowcase() {
+  stopTitleShowcase();
+  renderPlayerToCanvas(el.titlePlayerCanvas, 7);
+
+  const renderCurrent = () => {
+    const item = TITLE_SHOWCASE_LIST[titleShowcaseIndex % TITLE_SHOWCASE_LIST.length];
+    renderEnemyToCanvas(el.titleSpiritCanvas, item.gymId, item.stage, 5);
+    el.titleSpiritLabel.textContent = item.label;
+    triggerTempClass(el.titleSpiritCanvas, 'gb-spirit-slide', 420);
+  };
+
+  renderCurrent();
+  titleShowcaseTimer = setInterval(() => {
+    titleShowcaseIndex = (titleShowcaseIndex + 1) % TITLE_SHOWCASE_LIST.length;
+    renderCurrent();
+  }, 2400);
+}
+
+function stopTitleShowcase() {
+  if (titleShowcaseTimer) {
+    clearInterval(titleShowcaseTimer);
+    titleShowcaseTimer = null;
+  }
+}
+
 function showScreen(name) {
   stopTypewriter();
+  if (name !== 'title') {
+    stopTitleShowcase();
+  }
   Object.entries(el.screens).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
   });
@@ -470,9 +519,11 @@ function showScreen(name) {
     el.topScreenLabel.textContent = SCREEN_LABELS[name] || '中文小精寶';
   }
 
-  el.btnBackHome.classList.toggle('hidden', name === 'home');
+  el.btnBackHome.classList.toggle('hidden', name === 'home' || name === 'title');
 
-  if (name === 'home') {
+  if (name === 'title') {
+    startTitleShowcase();
+  } else if (name === 'home') {
     audio.setBgmTrack('overworld');
     renderHome();
   } else if (name === 'pokedex' || name === 'review' || name === 'defeat') {
@@ -1295,6 +1346,39 @@ function renderPokedex() {
       evoRow.appendChild(item);
     });
 
+    // 收服後（或老師預覽模式下）顯示完整的 DSE 課文總結精讀
+    const note = POKEDEX_NOTES[gym.gymId];
+    if (unlocked && note) {
+      const details = document.createElement('details');
+      details.className = 'dex-study-details';
+      if (caughtGymsCount <= 2 && !teacherPreviewMode) {
+        details.open = true;
+      }
+      details.innerHTML = `
+        <summary class="dex-study-summary">📖 課文總結精讀（出處・主旨・結構・手法・名句）</summary>
+        <div class="dex-study-body">
+          <div class="dex-study-block">
+            <h4>◆ 出處與篇旨</h4>
+            <p><strong>出處：</strong>${escapeHtml(note.source)}</p>
+            <p>${escapeHtml(note.thesis)}</p>
+          </div>
+          <div class="dex-study-block">
+            <h4>◆ 文章結構脈絡</h4>
+            <p>${escapeHtml(note.structure)}</p>
+          </div>
+          <div class="dex-study-block">
+            <h4>◆ 必背寫作／論證手法</h4>
+            <ul>${note.techniques.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>
+          </div>
+          <div class="dex-study-block">
+            <h4>◆ 必考名句精華</h4>
+            <ul class="dex-quote-pills">${note.quotes.map((q) => `<li>「${escapeHtml(q)}」</li>`).join('')}</ul>
+          </div>
+        </div>
+      `;
+      card.appendChild(details);
+    }
+
     el.pokedexList.appendChild(card);
   });
 }
@@ -1394,6 +1478,23 @@ function handleMapClick(e) {
 }
 
 function bindEvents() {
+  const enterGameFromTitle = () => {
+    if (!el.screens.title.classList.contains('active')) return;
+    audio.playStageClear();
+    showScreen('home');
+  };
+
+  el.btnStartGame.addEventListener('click', enterGameFromTitle);
+  window.addEventListener('keydown', (e) => {
+    if (
+      el.screens.title.classList.contains('active') &&
+      (e.key === 'Enter' || e.key === ' ')
+    ) {
+      e.preventDefault();
+      enterGameFromTitle();
+    }
+  });
+
   el.btnBgm.addEventListener('click', () => {
     audio.toggleBgm();
     syncBgmButton();
@@ -1591,6 +1692,7 @@ async function init() {
     mainGyms = allGyms.filter((g) => !g.isHidden);
     hiddenGym = allGyms.find((g) => g.isHidden) || null;
     renderHome();
+    showScreen('title');
   } catch (err) {
     console.error('載入十二道館題庫失敗：', err);
     el.screens.home.innerHTML = `

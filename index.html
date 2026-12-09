@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=4" />
+  <link rel="stylesheet" href="./style.css?v=5" />
 </head>
 <body>
   <div class="console-shell">
@@ -30,8 +30,43 @@
     </header>
 
     <main id="game-viewport" class="game-viewport">
+      <!-- ==================== 畫面 0：初代小精靈風格開始頁 ==================== -->
+      <section id="screen-title" class="screen screen-title active" aria-labelledby="splash-logo">
+        <div class="gb-title-card pixel-box">
+          <div class="gb-version-ribbon pixel-num">HKDSE RED &amp; BLUE・12 GYMS EDITION</div>
+          <div class="gb-logo-block">
+            <div id="splash-logo" class="gb-main-logo">中文小精寶</div>
+            <div class="gb-sub-logo">文言文小精靈：DSE 十二道館</div>
+          </div>
+
+          <div class="gb-stage">
+            <div class="gb-stage-floor"></div>
+            <div class="gb-trainer-wrap">
+              <canvas id="title-player-canvas" class="pixel-canvas" aria-label="文言訓練家像素圖"></canvas>
+            </div>
+            <div class="gb-spirit-wrap">
+              <canvas id="title-spirit-canvas" class="pixel-canvas" aria-label="輪播像素文靈"></canvas>
+              <span id="title-spirit-label" class="gb-spirit-label">Lv.3 館主荀子・積土巨龍</span>
+            </div>
+          </div>
+
+          <button id="btn-start-game" class="gb-start-btn pixel-btn pixel-btn-primary" type="button">
+            ▶ PRESS START・點擊進入遊戲
+          </button>
+
+          <p class="gb-press-hint">點擊按鈕或按 Enter 鍵啟動 8-bit 音樂並進入十二道館大地圖</p>
+          <div class="gb-footer-meta">
+            <span>全 12 篇範文＋隱藏冠軍</span>
+            <span>・</span>
+            <span>827 題庫</span>
+            <span>・</span>
+            <span>39 隻進化文靈</span>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== 畫面 A：十二道館大地圖（主頁） ==================== -->
-      <section id="screen-home" class="screen screen-home active" aria-labelledby="game-title">
+      <section id="screen-home" class="screen screen-home" aria-labelledby="game-title">
         <div class="title-hero pixel-box">
           <div class="hero-top-row">
             <div class="hero-text-col">
@@ -380,6 +415,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=4"></script>
+  <script type="module" src="./app.js?v=5"></script>
 </body>
 </html>
