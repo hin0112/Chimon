@@ -22,13 +22,13 @@ const UNIT_NUM_ZH = ['零', '一', '二', '三', '四', '五', '六', '七', '�
 const BASE_UNLOCKED_ELEMENTS = ['儒家系', '山水系'];
 
 const TITLE_SHOWCASE_LIST = [
-  { gymId: 'quanxue', stage: 3, label: 'Lv.3 館主荀子・積土巨龍' },
-  { gymId: 'lunren', stage: 3, label: 'Lv.3 館主孔子・克己聖龍' },
-  { gymId: 'xiaoyao', stage: 3, label: 'Lv.3 館主莊子・無何有鯤鵬' },
-  { gymId: 'yueyang', stage: 3, label: 'Lv.3 館主范仲淹・先憂金鳳' },
-  { gymId: 'shisanshou', stage: 3, label: 'Lv.3 館主詩聖杜甫・登樓鳳凰' },
-  { gymId: 'cisanshou', stage: 3, label: 'Lv.3 館主稼軒・燈火闌珊靈' },
-  { gymId: 'hidden_cross', stage: 3, label: 'Lv.3 隱藏冠軍・文言宗師' }
+  { gymId: 'hidden_cross', stage: 3, label: '隱藏冠軍・文言宗師' },
+  { gymId: 'lunren', stage: 3, label: '館主孔子・克己聖龍' },
+  { gymId: 'quanxue', stage: 3, label: '館主荀子・積土巨龍' },
+  { gymId: 'xiaoyao', stage: 3, label: '館主莊子・無何有鯤鵬' },
+  { gymId: 'yueyang', stage: 3, label: '館主范仲淹・先憂金鳳' },
+  { gymId: 'shisanshou', stage: 3, label: '館主詩聖杜甫・登樓鳳凰' },
+  { gymId: 'cisanshou', stage: 3, label: '館主稼軒・燈火闌珊靈' }
 ];
 
 const ELEMENT_ATTACKS = {
@@ -108,10 +108,14 @@ const el = {
   },
 
   // 開始頁
-  titlePlayerCanvas: document.getElementById('title-player-canvas'),
   titleSpiritCanvas: document.getElementById('title-spirit-canvas'),
   titleSpiritLabel: document.getElementById('title-spirit-label'),
+  titleMenu: document.getElementById('title-menu'),
   btnStartGame: document.getElementById('btn-start-game'),
+  btnNewGame: document.getElementById('btn-new-game'),
+  btnTitlePokedex: document.getElementById('btn-title-pokedex'),
+  btnTitleOptions: document.getElementById('btn-title-options'),
+  titleOptionsState: document.getElementById('title-options-state'),
 
   // 主頁大地圖
   homePlayerSprite: document.getElementById('home-player-sprite'),
@@ -475,20 +479,20 @@ const SCREEN_LABELS = {
 
 function startTitleShowcase() {
   stopTitleShowcase();
-  renderPlayerToCanvas(el.titlePlayerCanvas, 7);
+  syncBgmButton();
 
   const renderCurrent = () => {
     const item = TITLE_SHOWCASE_LIST[titleShowcaseIndex % TITLE_SHOWCASE_LIST.length];
-    renderEnemyToCanvas(el.titleSpiritCanvas, item.gymId, item.stage, 5);
+    renderEnemyToCanvas(el.titleSpiritCanvas, item.gymId, item.stage, 6);
     el.titleSpiritLabel.textContent = item.label;
-    triggerTempClass(el.titleSpiritCanvas, 'gb-spirit-slide', 420);
+    triggerTempClass(el.titleSpiritCanvas, 'gb-spirit-slide', 400);
   };
 
   renderCurrent();
   titleShowcaseTimer = setInterval(() => {
     titleShowcaseIndex = (titleShowcaseIndex + 1) % TITLE_SHOWCASE_LIST.length;
     renderCurrent();
-  }, 2400);
+  }, 2600);
 }
 
 function stopTitleShowcase() {
@@ -547,6 +551,9 @@ function syncBgmButton() {
   el.btnBgm.setAttribute('aria-pressed', String(on));
   el.bgmIcon.textContent = on ? '🎵' : '🔇';
   el.bgmText.textContent = on ? '音樂開' : '音樂關';
+  if (el.titleOptionsState) {
+    el.titleOptionsState.textContent = on ? '音樂開' : '音樂關';
+  }
 }
 
 // ==================== 畫面 A：十二道館大地圖渲染 ====================
@@ -1478,20 +1485,54 @@ function handleMapClick(e) {
 }
 
 function bindEvents() {
+  const menuButtons = [
+    el.btnStartGame,
+    el.btnNewGame,
+    el.btnTitlePokedex,
+    el.btnTitleOptions
+  ].filter(Boolean);
+  let titleMenuIdx = 0;
+
+  const setSelectedMenu = (idx) => {
+    titleMenuIdx = (idx + menuButtons.length) % menuButtons.length;
+    menuButtons.forEach((btn, i) => {
+      btn.classList.toggle('is-selected', i === titleMenuIdx);
+    });
+  };
+
   const enterGameFromTitle = () => {
-    if (!el.screens.title.classList.contains('active')) return;
     audio.playStageClear();
     showScreen('home');
   };
 
+  menuButtons.forEach((btn, idx) => {
+    btn.addEventListener('mouseenter', () => setSelectedMenu(idx));
+  });
+
   el.btnStartGame.addEventListener('click', enterGameFromTitle);
+  el.btnNewGame.addEventListener('click', enterGameFromTitle);
+  el.btnTitlePokedex.addEventListener('click', () => {
+    audio.playClick();
+    showScreen('pokedex');
+  });
+  el.btnTitleOptions.addEventListener('click', () => {
+    audio.toggleBgm();
+    syncBgmButton();
+  });
+
   window.addEventListener('keydown', (e) => {
-    if (
-      el.screens.title.classList.contains('active') &&
-      (e.key === 'Enter' || e.key === ' ')
-    ) {
+    if (!el.screens.title.classList.contains('active')) return;
+    if (e.key === 'ArrowDown') {
       e.preventDefault();
-      enterGameFromTitle();
+      audio.playClick();
+      setSelectedMenu(titleMenuIdx + 1);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      audio.playClick();
+      setSelectedMenu(titleMenuIdx - 1);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      menuButtons[titleMenuIdx]?.click();
     }
   });
 

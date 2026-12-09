@@ -2245,148 +2245,340 @@ body {
   pointer-events: none;
 }
 
-/* ==================== 畫面 0：初代小精靈風格開始頁 ==================== */
+/* ==================== 畫面 0：初代 Game Boy 赤版盒繪風格開始頁 ==================== */
 .screen-title {
   justify-content: center;
   align-items: center;
 }
 
-.gb-title-card {
+.gb-cover-card {
+  position: relative;
   width: 100%;
-  max-width: 620px;
+  max-width: 560px;
+  border: 4px solid var(--ink);
+  box-shadow: 6px 6px 0 rgba(15, 23, 42, 0.35);
+  overflow: hidden;
+  padding: 16px 18px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
-  gap: 14px;
-  padding: 22px 20px;
-  background: linear-gradient(180deg, #eef7e3 0%, #fbfaf2 55%, #f2eedc 100%);
+  gap: 8px;
 }
 
-.gb-version-ribbon {
+.gb-cover-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.gb-cover-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.06) 0px,
+    rgba(255, 255, 255, 0.06) 2px,
+    transparent 2px,
+    transparent 4px
+  );
+  pointer-events: none;
+}
+
+.gb-zigzag-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gb-cover-header,
+.gb-emblem-stage,
+.gb-cover-logo-area,
+.gb-press-start-banner,
+.gb-start-menu,
+.gb-cover-footer {
+  position: relative;
+  z-index: 2;
+}
+
+.gb-cover-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.gb-brand-pill {
+  font-family: var(--font-readable-zh);
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: #111827;
+  border: 3px solid #111827;
+  border-radius: 999px;
+  padding: 2px 12px;
+  background: rgba(255, 255, 255, 0.25);
+  letter-spacing: 0.03em;
+}
+
+.gb-right-brand {
+  text-align: right;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.gb-gb-wordmark {
+  font-family: var(--font-readable-zh);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.28);
+}
+
+.gb-reg {
+  font-style: normal;
+  font-size: 0.65rem;
+  vertical-align: super;
+}
+
+.gb-gb-sub {
   font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  background: var(--ink);
-  color: #fde047;
-  padding: 4px 12px;
-  border: 2px solid #59759c;
+  color: #fef2f2;
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
 }
 
-.gb-logo-block {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.gb-main-logo {
-  font-size: clamp(2.1rem, 7vw, 3.1rem);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: #1d4ed8;
-  text-shadow:
-    3px 3px 0 #fde047,
-    5px 5px 0 var(--ink);
-  line-height: 1.15;
-}
-
-.gb-sub-logo {
-  font-size: clamp(1rem, 3.2vw, 1.25rem);
-  font-weight: 700;
-  color: var(--ink);
-  letter-spacing: 0.06em;
-}
-
-.gb-stage {
+/* 中央黑金圓徽 */
+.gb-emblem-stage {
   position: relative;
-  width: 100%;
-  max-width: 440px;
-  min-height: 174px;
-  background: linear-gradient(180deg, #d7efd4 0%, #eff8e6 72%, #c9e2b8 72%, #b9d6a5 100%);
-  border: 3px solid var(--ink);
+  width: 288px;
+  height: 288px;
   display: flex;
   justify-content: center;
-  align-items: flex-end;
-  gap: 28px;
-  padding: 16px 14px 20px;
-  overflow: hidden;
+  align-items: center;
+  margin-top: -6px;
 }
 
-.gb-stage-floor {
+.gb-emblem-ring-svg {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 10px;
-  height: 22px;
-  border-radius: 50%;
-  background: rgba(79, 148, 84, 0.35);
-  border: 2px solid rgba(79, 148, 84, 0.55);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
 }
 
-.gb-trainer-wrap {
-  position: relative;
-  z-index: 2;
-  width: 104px;
-  height: 104px;
-}
-
-.gb-spirit-wrap {
+.gb-emblem-spirit {
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+  margin-top: 24px;
 }
 
-.gb-spirit-wrap canvas {
-  width: 120px;
-  height: 120px;
+.gb-emblem-spirit canvas {
+  width: 124px;
+  height: 124px;
+  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.7));
 }
 
-.gb-spirit-slide {
-  animation: gbSlideIn 0.4s steps(4, end);
-}
-
-.gb-spirit-label {
-  font-size: 0.74rem;
+.gb-emblem-spirit-tag {
+  font-size: 0.68rem;
   font-weight: 700;
-  background: var(--ink);
   color: #fef08a;
-  padding: 2px 7px;
+  background: rgba(15, 23, 42, 0.82);
+  border: 1px solid #f59e0b;
+  padding: 1px 6px;
   white-space: nowrap;
 }
 
-.gb-start-btn {
-  max-width: 360px;
-  font-size: 1.06rem;
-  padding: 13px 18px;
-  animation: startPulse 1.4s steps(2, end) infinite;
+.gb-spirit-slide {
+  animation: gbSlideIn 0.38s steps(4, end);
 }
 
-.gb-press-hint {
+/* 紫色「文靈」大標題＋火焰「赤」 */
+.gb-cover-logo-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -36px;
+  gap: 2px;
+}
+
+.gb-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gb-wenling-title {
   margin: 0;
   font-family: var(--font-readable-zh);
-  font-size: 0.82rem;
-  color: var(--ink-soft);
+  font-weight: 700;
+  font-size: clamp(2.8rem, 11vw, 3.9rem);
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: #9333ea;
+  text-shadow:
+    -2px -2px 0 #ffffff,
+    2px -2px 0 #ffffff,
+    -2px 2px 0 #ffffff,
+    2px 2px 0 #ffffff,
+    0 5px 0 #f59e0b,
+    0 8px 0 #111827;
 }
 
-.gb-footer-meta {
-  font-size: 0.78rem;
-  color: var(--ink-soft);
-  border-top: 2px dashed var(--border-inner);
-  padding-top: 10px;
+.gb-aka-flame {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 48px;
+  height: 48px;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: radial-gradient(circle at 50% 62%, #dc2626 0%, #ea580c 60%, #facc15 100%);
+  border: 3px solid #7f1d1d;
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  box-shadow: 0 0 0 2px #fde047, 2px 3px 0 #18202c;
+  text-shadow: 2px 2px 0 #7f1d1d;
+}
+
+.gb-tm {
+  align-self: flex-end;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 4px;
+}
+
+.gb-pocket-sub {
+  font-size: 0.88rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #facc15;
+  text-shadow:
+    -2px -2px 0 #18202c,
+    2px -2px 0 #18202c,
+    -2px 2px 0 #18202c,
+    2px 2px 0 #18202c;
+}
+
+/* ★ PRESS START ★ 與經典選擇選單 */
+.gb-press-start-banner {
+  margin-top: 6px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #fde047;
+  letter-spacing: 0.08em;
+  text-shadow:
+    -2px -2px 0 #18202c,
+    2px -2px 0 #18202c,
+    -2px 2px 0 #18202c,
+    2px 2px 0 #18202c;
+  animation: pressBlink 1.2s steps(2, end) infinite;
+}
+
+.gb-start-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
   width: 100%;
+  max-width: 268px;
+  margin: 2px 0 4px;
+}
+
+.gb-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 2px solid #111827;
+  padding: 7px 12px;
+  color: #ffffff;
+  font-family: var(--font-pixel-zh);
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.08s ease, background 0.12s ease;
+}
+
+.gb-menu-item:hover,
+.gb-menu-item.is-selected {
+  background: #18202c;
+  border-color: #fde047;
+  color: #fef08a;
+  transform: translateX(3px);
+}
+
+.gb-cursor {
+  color: #fde047;
+  opacity: 0;
+  font-size: 0.85rem;
+}
+
+.gb-menu-item.is-selected .gb-cursor,
+.gb-menu-item:hover .gb-cursor {
+  opacity: 1;
+}
+
+.gb-menu-zh {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+}
+
+.gb-menu-item.is-selected .gb-menu-zh,
+.gb-menu-item:hover .gb-menu-zh {
+  color: #fde047;
+}
+
+/* 底部版權與復古連線小圖 */
+.gb-cover-footer {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.gb-copyright {
+  font-size: 0.62rem;
+  line-height: 1.4;
+  color: #111827;
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
+}
+
+.gb-link-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-shadow: 1px 1px 0 #111827;
+  flex-shrink: 0;
+}
+
+.gb-link-svg {
+  width: 58px;
+  height: 26px;
 }
 
 @keyframes gbSlideIn {
-  0% { opacity: 0; transform: translateX(32px); }
-  100% { opacity: 1; transform: translateX(0); }
+  0% { opacity: 0; transform: translateX(22px) scale(0.92); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
 }
 
-@keyframes startPulse {
-  0%, 100% { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 3px 3px 0 rgba(24, 32, 44, 0.25); }
-  50% { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 0 0 3px #facc15, 3px 3px 0 rgba(24, 32, 44, 0.25); }
+@keyframes pressBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 
 /* ==================== 文靈圖鑑：課文總結精讀卡 ==================== */
@@ -2469,25 +2661,51 @@ body {
 }
 
 @media (max-width: 540px) {
-  .gb-title-card {
-    padding: 16px 12px;
-    gap: 11px;
+  .gb-cover-card {
+    padding: 12px 10px 10px;
+    gap: 6px;
   }
 
-  .gb-stage {
-    min-height: 148px;
-    gap: 14px;
-    padding: 12px 10px 18px;
+  .gb-brand-pill {
+    font-size: 0.78rem;
+    padding: 2px 9px;
   }
 
-  .gb-trainer-wrap {
-    width: 82px;
-    height: 82px;
+  .gb-gb-wordmark {
+    font-size: 1rem;
   }
 
-  .gb-spirit-wrap canvas {
-    width: 96px;
-    height: 96px;
+  .gb-emblem-stage {
+    width: 236px;
+    height: 236px;
+  }
+
+  .gb-emblem-spirit canvas {
+    width: 118px;
+    height: 118px;
+  }
+
+  .gb-cover-logo-area {
+    margin-top: -36px;
+  }
+
+  .gb-aka-flame {
+    width: 40px;
+    height: 40px;
+    font-size: 1.25rem;
+  }
+
+  .gb-pocket-sub {
+    font-size: 0.76rem;
+  }
+
+  .gb-press-start-banner {
+    font-size: 0.92rem;
+  }
+
+  .gb-menu-item {
+    padding: 6px 10px;
+    font-size: 0.84rem;
   }
 
   .top-bar {

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=5" />
+  <link rel="stylesheet" href="./style.css?v=7" />
 </head>
 <body>
   <div class="console-shell">
@@ -30,37 +30,129 @@
     </header>
 
     <main id="game-viewport" class="game-viewport">
-      <!-- ==================== 畫面 0：初代小精靈風格開始頁 ==================== -->
+      <!-- ==================== 畫面 0：初代 Game Boy 赤版盒繪風格開始頁 ==================== -->
       <section id="screen-title" class="screen screen-title active" aria-labelledby="splash-logo">
-        <div class="gb-title-card pixel-box">
-          <div class="gb-version-ribbon pixel-num">HKDSE RED &amp; BLUE・12 GYMS EDITION</div>
-          <div class="gb-logo-block">
-            <div id="splash-logo" class="gb-main-logo">中文小精寶</div>
-            <div class="gb-sub-logo">文言文小精靈：DSE 十二道館</div>
+        <div class="gb-cover-card">
+          <!-- 背景左右銀紅鋸齒分割 -->
+          <div class="gb-cover-bg" aria-hidden="true">
+            <svg class="gb-zigzag-svg" viewBox="0 0 100 140" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="0" y="0" width="100" height="140" fill="#c7cdd5" />
+              <polygon points="48,0 100,0 100,140 48,140 43,134 51,126 44,118 52,110 43,102 51,94 44,86 52,78 43,70 51,62 44,54 52,46 43,38 51,30 44,22 52,14 44,6" fill="#e11d2a" />
+            </svg>
           </div>
 
-          <div class="gb-stage">
-            <div class="gb-stage-floor"></div>
-            <div class="gb-trainer-wrap">
-              <canvas id="title-player-canvas" class="pixel-canvas" aria-label="文言訓練家像素圖"></canvas>
-            </div>
-            <div class="gb-spirit-wrap">
-              <canvas id="title-spirit-canvas" class="pixel-canvas" aria-label="輪播像素文靈"></canvas>
-              <span id="title-spirit-label" class="gb-spirit-label">Lv.3 館主荀子・積土巨龍</span>
+          <!-- 頂部左右經典商標 -->
+          <div class="gb-cover-header">
+            <span class="gb-brand-pill">Antigravity</span>
+            <div class="gb-right-brand">
+              <div class="gb-gb-wordmark">GAME BOY<span class="gb-reg">®</span></div>
+              <div class="gb-gb-sub">13 道館・39 隻文靈</div>
+              <div class="gb-gb-sub">DSE 十二範文版</div>
             </div>
           </div>
 
-          <button id="btn-start-game" class="gb-start-btn pixel-btn pixel-btn-primary" type="button">
-            ▶ PRESS START・點擊進入遊戲
-          </button>
+          <!-- 中央黑金圓徽＋環形文字＋像素神獸輪播 -->
+          <div class="gb-emblem-stage">
+            <svg class="gb-emblem-ring-svg" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <defs>
+                <path id="gbArcPath" d="M 40,210 A 126,126 0 1,1 280,210" />
+                <radialGradient id="gbCoreGlow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#3b2608" />
+                  <stop offset="55%" stop-color="#140c05" />
+                  <stop offset="100%" stop-color="#050507" />
+                </radialGradient>
+              </defs>
+              <!-- 白紅黑三層經典圓框 -->
+              <circle cx="160" cy="160" r="154" fill="#ffffff" />
+              <circle cx="160" cy="160" r="146" fill="#d91622" />
+              <circle cx="160" cy="160" r="138" fill="url(#gbCoreGlow)" />
+              <!-- 金色法陣六芒星與符文圓 -->
+              <circle cx="160" cy="164" r="90" fill="none" stroke="#facc15" stroke-width="2" stroke-dasharray="6 4" opacity="0.72" />
+              <circle cx="160" cy="164" r="76" fill="none" stroke="#fde047" stroke-width="1.5" opacity="0.55" />
+              <polygon points="160,74 236,206 84,206" fill="none" stroke="#facc15" stroke-width="2.2" opacity="0.65" />
+              <polygon points="160,254 84,122 236,122" fill="none" stroke="#facc15" stroke-width="2.2" opacity="0.65" />
+              <!-- 閃爍星芒 -->
+              <text x="86" y="114" fill="#fef08a" font-size="14">✦</text>
+              <text x="224" y="118" fill="#fef08a" font-size="12">✧</text>
+              <text x="76" y="216" fill="#fef08a" font-size="12">✧</text>
+              <text x="234" y="214" fill="#fef08a" font-size="14">✦</text>
+              <!-- 環形金字 -->
+              <text fill="#f7c948" font-family="'Silkscreen', monospace" font-size="15.5" font-weight="700" letter-spacing="1">
+                <textPath href="#gbArcPath" startOffset="50%" text-anchor="middle">THE POCKET WENLING TRAINER</textPath>
+              </text>
+            </svg>
 
-          <p class="gb-press-hint">點擊按鈕或按 Enter 鍵啟動 8-bit 音樂並進入十二道館大地圖</p>
-          <div class="gb-footer-meta">
-            <span>全 12 篇範文＋隱藏冠軍</span>
-            <span>・</span>
-            <span>827 題庫</span>
-            <span>・</span>
-            <span>39 隻進化文靈</span>
+            <div class="gb-emblem-spirit">
+              <canvas id="title-spirit-canvas" class="pixel-canvas" aria-label="輪播像素神獸"></canvas>
+              <span id="title-spirit-label" class="gb-emblem-spirit-tag">隱藏冠軍・文言宗師</span>
+            </div>
+          </div>
+
+          <!-- 紫色像素大標題「文靈」＋火焰「赤」徽章 -->
+          <div class="gb-cover-logo-area">
+            <div class="gb-logo-row">
+              <h1 id="splash-logo" class="gb-wenling-title">文靈</h1>
+              <span class="gb-aka-flame" aria-label="赤版">赤</span>
+              <span class="gb-tm pixel-num">TM</span>
+            </div>
+            <div class="gb-pocket-sub pixel-num">POCKET WENLING・DSE 十二道館</div>
+          </div>
+
+          <!-- 經典 Game Boy 開始選單 -->
+          <div class="gb-press-start-banner pixel-num">★ PRESS START ★</div>
+
+          <nav id="title-menu" class="gb-start-menu" aria-label="開始畫面選單">
+            <button id="btn-start-game" class="gb-menu-item is-selected" data-menu-idx="0" type="button">
+              <span class="gb-cursor" aria-hidden="true">▶</span>
+              <span class="pixel-num">CONTINUE</span>
+              <span class="gb-menu-zh">繼續冒險</span>
+            </button>
+            <button id="btn-new-game" class="gb-menu-item" data-menu-idx="1" type="button">
+              <span class="gb-cursor" aria-hidden="true">▶</span>
+              <span class="pixel-num">NEW GAME</span>
+              <span class="gb-menu-zh">進入道館</span>
+            </button>
+            <button id="btn-title-pokedex" class="gb-menu-item" data-menu-idx="2" type="button">
+              <span class="gb-cursor" aria-hidden="true">▶</span>
+              <span class="pixel-num">POKEDEX</span>
+              <span class="gb-menu-zh">文靈圖鑑</span>
+            </button>
+            <button id="btn-title-options" class="gb-menu-item" data-menu-idx="3" type="button">
+              <span class="gb-cursor" aria-hidden="true">▶</span>
+              <span class="pixel-num">OPTIONS</span>
+              <span id="title-options-state" class="gb-menu-zh">音樂開</span>
+            </button>
+          </nav>
+
+          <!-- 底部版權與復古連線掌機小圖 -->
+          <div class="gb-cover-footer">
+            <div class="gb-copyright pixel-num">
+              <div>© 2026 ANTIGRAVITY / DSE GYM</div>
+              <div>LICENSED BY ANTIGRAVITY・827 QUESTIONS</div>
+            </div>
+            <div class="gb-link-badge" aria-hidden="true">
+              <svg class="gb-link-svg" viewBox="0 0 64 28" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
+                <!-- 左掌機 -->
+                <rect x="2" y="2" width="18" height="24" fill="#18202c" />
+                <rect x="4" y="4" width="14" height="20" fill="#fde047" />
+                <rect x="6" y="6" width="10" height="8" fill="#4f9454" />
+                <rect x="6" y="17" width="4" height="2" fill="#18202c" />
+                <rect x="7" y="16" width="2" height="4" fill="#18202c" />
+                <rect x="13" y="17" width="2" height="2" fill="#dc2626" />
+                <rect x="15" y="15" width="2" height="2" fill="#dc2626" />
+                <!-- 連線 -->
+                <path d="M20,12 C28,6 36,22 44,12" fill="none" stroke="#18202c" stroke-width="2.5" />
+                <!-- 右掌機 -->
+                <rect x="44" y="2" width="18" height="24" fill="#18202c" />
+                <rect x="46" y="4" width="14" height="20" fill="#fde047" />
+                <rect x="48" y="6" width="10" height="8" fill="#4f9454" />
+                <rect x="48" y="17" width="4" height="2" fill="#18202c" />
+                <rect x="49" y="16" width="2" height="4" fill="#18202c" />
+                <rect x="55" y="17" width="2" height="2" fill="#dc2626" />
+                <rect x="57" y="15" width="2" height="2" fill="#dc2626" />
+              </svg>
+              <span>39 隻文靈全收錄！</span>
+            </div>
           </div>
         </div>
       </section>
@@ -415,6 +507,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=5"></script>
+  <script type="module" src="./app.js?v=6"></script>
 </body>
 </html>
