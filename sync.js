@@ -1,0 +1,170 @@
+// sync.js — 全班排行榜（榮譽榜）與教師端雲端同步模組
+
+export const API_URL =
+  'https://script.google.com/macros/s/AKfycbyL8laGP-OgT1Gcb11om_bQvZO_L03u7aGEq-T7z9TWOKIlekwhy3CK1asPPinFC-Iq7g/exec';
+
+const PROFILE_STORAGE_KEY = 'chinesemon_student_profile_v1';
+
+export function loadStudentProfile() {
+  try {
+    const raw = localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!raw) return { className: '', studentNo: '', name: '' };
+    const parsed = JSON.parse(raw);
+    return {
+      className: String(parsed.className || '').trim().toUpperCase(),
+      studentNo: String(parsed.studentNo || '').trim(),
+      name: String(parsed.name || '').trim()
+    };
+  } catch {
+    return { className: '', studentNo: '', name: '' };
+  }
+}
+
+export function saveStudentProfile(profile) {
+  const clean = {
+    className: String(profile?.className || '').trim().toUpperCase(),
+    studentNo: String(profile?.studentNo || '').trim(),
+    name: String(profile?.name || '').trim()
+  };
+  try {
+    localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(clean));
+  } catch {
+    // ignore storage errors
+  }
+  return clean;
+}
+
+export function hasStudentProfile(profile = loadStudentProfile()) {
+  return Boolean(profile.className && profile.studentNo && profile.name);
+}
+
+function normalizeRow(item) {
+  const badgesNum = Number(item.badges ?? item.badgeCount ?? item.mainBadges ?? 0);
+  const accNum = Number(item.avgAccuracy ?? item.accuracy ?? item.bestAccuracy ?? 0);
+  const hiddenCleared = Boolean(
+    item.hiddenCleared ??
+      item.clearedHidden ??
+      item.hasCrown ??
+      item.championCleared ??
+      false
+  );
+  return {
+    className: String(item.className ?? item.class ?? '').trim().toUpperCase(),
+    studentNo: String(item.studentNo ?? item.no ?? item.seatNo ?? '').trim(),
+    name: String(item.name ?? item.studentName ?? '匿名訓練家').trim(),
+    badges: Number.isFinite(badgesNum) ? badgesNum : 0,
+    hiddenCleared,
+    avgAccuracy: Number.isFinite(accNum) ? Math.round(accNum) : 0,
+    isLocalFallback: Boolean(item.isLocalFallback)
+  };
+}
+
+/**
+ * 向 ${API_URL}?mode=leaderboard 拉取全級或本班排行榜
+ * @param {{ className?: string }} [options]
+ */
+export async function fetchLeaderboard({ className = '' } = {}) {
+  const endpoint = String(API_URL || '').trim();
+  if (!endpoint) {
+    return { ok: false, reason: 'NO_API_URL', rows: [] };
+  }
+
+  const sep = endpoint.includes('?') ? '&' : '?';
+  let url = `${endpoint}${sep}mode=leaderboard`;
+  if (className && className.trim()) {
+    url += `&className=${encodeURIComponent(className.trim())}`;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const res = await fetch(url, { method: 'GET', signal: controller.signal });
+    clearTimeout(timer);
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    const rawList = Array.isArray(data)
+      ? data
+      : Array.isArray(data?.data)
+        ? data.data
+        : Array.isArray(data?.leaderboard)
+          ? data.leaderboard
+          : Array.isArray(data?.records)
+            ? data.records
+            : [];
+
+    const rows = rawList.map(normalizeRow);
+    // 依徽章數（含隱藏冠軍優先）→ 平均答對率排序
+    rows.sort((a, b) => {
+      if (b.badges !== a.badges) return b.badges - a.badges;
+      if (b.hiddenCleared !== a.hiddenCleared) return b.hiddenCleared ? 1 : -1;
+      return b.avgAccuracy - a.avgAccuracy;
+    });
+
+    return { ok: true, reason: null, rows };
+  } catch (err) {
+    return { ok: false, reason: 'OFFLINE', error: String(err), rows: [] };
+  }
+}
+
+/**
+ * 通關道館後自動同步成績至雲端排行榜
+ * @param {{ className: string, studentNo: string, name: string, badges: number, hiddenCleared: boolean, avgAccuracy: number, gymId: string, gymTitle: string, gymAccuracy: number }} payload
+ */
+export async function syncScoreToLeaderboard(payload) {
+  const endpoint = String(API_URL || '').trim();
+  if (!endpoint) {
+    return { ok: false, synced: false, reason: 'NO_API_URL' };
+  }
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ mode: 'submit', ...payload }),
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return { ok: true, synced: true, reason: null };
+  } catch (err) {
+    return { ok: false, synced: false, reason: 'OFFLINE', error: String(err) };
+  }
+}
+
+/**
+ * 教師端拉取全班／全級詳細成績紀錄（GET ${API_URL}?pwd=...）
+ * @param {string} password 教師查閱密碼
+ */
+export async function fetchTeacherRecords(password) {
+  const endpoint = String(API_URL || '').trim();
+  if (!endpoint) {
+    return { ok: false, reason: 'NO_API_URL', data: null };
+  }
+
+  const sep = endpoint.includes('?') ? '&' : '?';
+  const url = `${endpoint}${sep}pwd=${encodeURIComponent(String(password || ''))}`;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    const res = await fetch(url, { method: 'GET', signal: controller.signal });
+    clearTimeout(timer);
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    return { ok: true, reason: null, data };
+  } catch (err) {
+    return { ok: false, reason: 'OFFLINE', error: String(err), data: null };
+  }
+}
+

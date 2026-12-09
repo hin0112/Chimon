@@ -15,6 +15,13 @@ import {
 } from './js/vfx.js?v=3';
 import { exportMistakesAsTxt, exportMistakesAsPng } from './export.js?v=3';
 import { POKEDEX_NOTES } from './js/pokedex_notes.js?v=5';
+import {
+  loadStudentProfile,
+  saveStudentProfile,
+  hasStudentProfile,
+  fetchLeaderboard,
+  syncScoreToLeaderboard
+} from './sync.js?v=10';
 
 const PROGRESS_STORAGE_KEY = 'chinesemon_progress_v2';
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
@@ -110,6 +117,14 @@ const el = {
   // 開始頁
   titleSpiritCanvas: document.getElementById('title-spirit-canvas'),
   titleSpiritLabel: document.getElementById('title-spirit-label'),
+  titleLoginCard: document.getElementById('title-login-card'),
+  titleInpClass: document.getElementById('title-inp-class'),
+  titleInpNo: document.getElementById('title-inp-no'),
+  titleInpName: document.getElementById('title-inp-name'),
+  titleLoginError: document.getElementById('title-login-error'),
+  titleWelcomeBar: document.getElementById('title-welcome-bar'),
+  titleWelcomeText: document.getElementById('title-welcome-text'),
+  btnTitleSwitchUser: document.getElementById('btn-title-switch-user'),
   titleMenu: document.getElementById('title-menu'),
   btnStartGame: document.getElementById('btn-start-game'),
   btnNewGame: document.getElementById('btn-new-game'),
@@ -124,6 +139,7 @@ const el = {
   homeBadgeCount: document.getElementById('home-badge-count'),
   homeBestAccuracy: document.getElementById('home-best-accuracy'),
   homeBankInfo: document.getElementById('home-bank-info'),
+  btnOpenLeaderboard: document.getElementById('btn-open-leaderboard'),
   btnOpenPokedex: document.getElementById('btn-open-pokedex'),
   btnOpenLastReport: document.getElementById('btn-open-last-report'),
   btnResetProgress: document.getElementById('btn-reset-progress'),
@@ -186,6 +202,9 @@ const el = {
   awardBadgeSprite: document.getElementById('award-badge-sprite'),
   awardBadgeName: document.getElementById('award-badge-name'),
   awardAccuracySummary: document.getElementById('award-accuracy-summary'),
+  captureSyncBox: document.getElementById('capture-sync-box'),
+  captureSyncMsg: document.getElementById('capture-sync-msg'),
+  btnCaptureLeaderboard: document.getElementById('btn-capture-leaderboard'),
   btnCaptureReview: document.getElementById('btn-capture-review'),
   btnCapturePokedex: document.getElementById('btn-capture-pokedex'),
   btnCaptureHome: document.getElementById('btn-capture-home'),
@@ -235,7 +254,23 @@ const el = {
   // 彈窗 3：隱藏道館解鎖慶祝
   modalHiddenUnlock: document.getElementById('modal-hidden-unlock'),
   unlockBossSprite: document.getElementById('unlock-boss-sprite'),
-  btnUnlockOk: document.getElementById('btn-unlock-ok')
+  btnUnlockOk: document.getElementById('btn-unlock-ok'),
+
+  // 彈窗 4：全班排行榜（榮譽榜）
+  modalLeaderboard: document.getElementById('modal-leaderboard'),
+  btnLbClose: document.getElementById('btn-lb-close'),
+  lbProfileText: document.getElementById('lb-profile-text'),
+  btnLbEditProfile: document.getElementById('btn-lb-edit-profile'),
+  lbProfileForm: document.getElementById('lb-profile-form'),
+  inpClass: document.getElementById('inp-class'),
+  inpNo: document.getElementById('inp-no'),
+  inpName: document.getElementById('inp-name'),
+  lbTabAll: document.getElementById('lb-tab-all'),
+  lbTabClass: document.getElementById('lb-tab-class'),
+  btnLbRefresh: document.getElementById('btn-lb-refresh'),
+  lbLoading: document.getElementById('lb-loading'),
+  lbNotice: document.getElementById('lb-notice'),
+  lbList: document.getElementById('lb-list')
 };
 
 // ==================== 文字與陣列輔助函式 ====================
@@ -477,9 +512,28 @@ const SCREEN_LABELS = {
   review: '錯題溫習報告'
 };
 
+function syncTitleAuthUI(forceEdit = false) {
+  const profile = loadStudentProfile();
+  const registered = hasStudentProfile(profile) && !forceEdit;
+
+  el.titleInpClass.value = profile.className;
+  el.titleInpNo.value = profile.studentNo;
+  el.titleInpName.value = profile.name;
+  el.titleLoginError.classList.add('hidden');
+
+  el.titleLoginCard.classList.toggle('hidden', registered);
+  el.titleWelcomeBar.classList.toggle('hidden', !registered);
+  el.titleMenu.classList.toggle('hidden', !registered);
+
+  if (registered) {
+    el.titleWelcomeText.textContent = `🎮 歡迎回來：${profile.className} #${profile.studentNo} ${profile.name}`;
+  }
+}
+
 function startTitleShowcase() {
   stopTitleShowcase();
   syncBgmButton();
+  syncTitleAuthUI(false);
 
   const renderCurrent = () => {
     const item = TITLE_SHOWCASE_LIST[titleShowcaseIndex % TITLE_SHOWCASE_LIST.length];
@@ -1206,6 +1260,7 @@ function enterCaptureScreen() {
   el.btnThrowBall.disabled = false;
   el.btnThrowBall.classList.remove('hidden');
   el.badgeAwardPanel.classList.add('hidden');
+  el.captureSyncBox.classList.add('hidden');
 
   el.awardBadgeSprite.innerHTML = getBadgeSprite(gym.element, gym.badgeName);
   el.awardBadgeName.textContent = gym.badgeName;
@@ -1246,7 +1301,192 @@ function handleThrowSpiritBall() {
 
     audio.playVictoryFanfare();
     el.badgeAwardPanel.classList.remove('hidden');
+
+    // 通關後自動同步戰績至全班排行榜
+    triggerAutoSyncAfterClear(gym);
   }, 1700);
+}
+
+function getAverageBestAccuracy() {
+  const scores = Object.values(progress.bestAccuracyByGym).filter((v) => typeof v === 'number');
+  if (scores.length === 0) return 0;
+  return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+}
+
+function getLocalPlayerRecord() {
+  const profile = loadStudentProfile();
+  return {
+    className: profile.className || '本機',
+    studentNo: profile.studentNo || '--',
+    name: profile.name || '文言訓練家',
+    badges: countClearedMainGyms(),
+    hiddenCleared: Boolean(hiddenGym && progress.clearedGyms.includes(hiddenGym.gymId)),
+    avgAccuracy: getAverageBestAccuracy(),
+    isLocalFallback: true
+  };
+}
+
+async function triggerAutoSyncAfterClear(gym) {
+  const profile = loadStudentProfile();
+  const gymAccuracy = Math.round((battle.correctCount / Math.max(1, battle.totalQuestions)) * 100);
+  const payload = {
+    className: profile.className || '未填班別',
+    studentNo: profile.studentNo || '--',
+    name: profile.name || '文言訓練家',
+    badges: countClearedMainGyms(),
+    hiddenCleared: Boolean(hiddenGym && progress.clearedGyms.includes(hiddenGym.gymId)),
+    avgAccuracy: getAverageBestAccuracy(),
+    gymId: gym.gymId,
+    gymTitle: gym.title,
+    gymAccuracy
+  };
+
+  el.captureSyncBox.classList.remove('hidden');
+  el.captureSyncMsg.textContent = '⏳ 正在同步戰績至全班排行榜…';
+
+  const res = await syncScoreToLeaderboard(payload);
+  if (res.ok && res.synced) {
+    el.captureSyncMsg.textContent = '🏆 戰績已同步至全班排行榜！';
+  } else if (res.reason === 'NO_API_URL') {
+    el.captureSyncMsg.textContent = '📋 本機戰績已更新！（於 sync.js 填入 API_URL 即可同步雲端榜單）';
+  } else {
+    el.captureSyncMsg.textContent = '📡 目前離線，已保存本機戰績（連線後可再同步）';
+  }
+}
+
+// ==================== 彈窗 4：全班排行榜（榮譽榜） ====================
+let leaderboardScope = 'all'; // 'all' | 'class'
+
+function getPixelTrophySvg(rank) {
+  const colors = {
+    1: { main: '#facc15', shine: '#fef9c3', shade: '#ca8a04' }, // 金盃
+    2: { main: '#cbd5e1', shine: '#f8fafc', shade: '#64748b' }, // 銀盃
+    3: { main: '#ea580c', shine: '#fdba74', shade: '#9a3412' }  // 銅盃
+  }[rank];
+  if (!colors) return '';
+  return `<svg class="lb-trophy-svg" viewBox="0 0 10 10" shape-rendering="crispEdges" aria-label="第 ${rank} 名獎盃" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="1" width="6" height="4" fill="${colors.main}"/>
+    <rect x="3" y="1" width="2" height="3" fill="${colors.shine}"/>
+    <rect x="1" y="2" width="1" height="2" fill="${colors.shade}"/>
+    <rect x="8" y="2" width="1" height="2" fill="${colors.shade}"/>
+    <rect x="3" y="5" width="4" height="1" fill="${colors.shade}"/>
+    <rect x="4" y="6" width="2" height="2" fill="${colors.main}"/>
+    <rect x="2" y="8" width="6" height="1" fill="#18202c"/>
+  </svg>`;
+}
+
+function syncLeaderboardProfileUI() {
+  const profile = loadStudentProfile();
+  if (profile.className || profile.name) {
+    const cls = profile.className || '未填班別';
+    const no = profile.studentNo ? ` #${profile.studentNo}` : '';
+    const nm = profile.name || '文言訓練家';
+    el.lbProfileText.textContent = `目前玩家：${cls}${no}・${nm}`;
+  } else {
+    el.lbProfileText.textContent = '未設定學生資料（設定班別與姓名後可篩選本班並標記你）';
+  }
+
+  el.inpClass.value = profile.className;
+  el.inpNo.value = profile.studentNo;
+  el.inpName.value = profile.name;
+
+  el.lbTabClass.textContent = profile.className ? `🏫 本班 (${profile.className})` : '🏫 本班';
+  el.lbTabAll.classList.toggle('active', leaderboardScope === 'all');
+  el.lbTabAll.setAttribute('aria-selected', String(leaderboardScope === 'all'));
+  el.lbTabClass.classList.toggle('active', leaderboardScope === 'class');
+  el.lbTabClass.setAttribute('aria-selected', String(leaderboardScope === 'class'));
+}
+
+function isRowCurrentPlayer(row, profile) {
+  if (row.isLocalFallback) return true;
+  if (!profile.name && !profile.className) return false;
+  const sameName = profile.name && row.name === profile.name;
+  const sameClass = !profile.className || row.className === profile.className;
+  const sameNo = !profile.studentNo || row.studentNo === profile.studentNo;
+  return Boolean(sameName && sameClass && sameNo);
+}
+
+function renderLeaderboardRows(rows) {
+  const profile = loadStudentProfile();
+  const totalMain = Math.max(1, mainGyms.length || 12);
+
+  if (!rows || rows.length === 0) {
+    el.lbList.innerHTML = `<li class="lb-empty">目前暫無上榜紀錄，快去挑戰道館搶佔榜首！</li>`;
+    return;
+  }
+
+  el.lbList.innerHTML = rows
+    .map((row, idx) => {
+      const rank = idx + 1;
+      const isMe = isRowCurrentPlayer(row, profile);
+      const rankHtml =
+        rank <= 3
+          ? `${getPixelTrophySvg(rank)}<span>${rank}</span>`
+          : `<span>#${rank}</span>`;
+      const clsNo = [row.className, row.studentNo && row.studentNo !== '--' ? `#${row.studentNo}` : '']
+        .filter(Boolean)
+        .join(' ');
+      const crown = row.hiddenCleared ? ' 👑' : '';
+
+      return `
+        <li class="lb-row ${isMe ? 'lb-row-me' : ''}">
+          <div class="lb-rank-cell">${rankHtml}</div>
+          <div class="lb-student-cell">
+            <span class="lb-student-name">
+              ${escapeHtml(row.name)}${isMe ? '<span class="lb-me-tag">（你）</span>' : ''}
+            </span>
+            <span class="lb-student-meta">${escapeHtml(clsNo || '本機紀錄')}</span>
+          </div>
+          <div class="lb-badges-cell">${row.badges}/${totalMain}${crown}</div>
+          <div class="lb-acc-cell">${row.avgAccuracy}%</div>
+        </li>
+      `;
+    })
+    .join('');
+}
+
+async function loadLeaderboardData() {
+  syncLeaderboardProfileUI();
+  const profile = loadStudentProfile();
+
+  el.lbLoading.classList.remove('hidden');
+  el.lbNotice.classList.add('hidden');
+  el.lbList.innerHTML = '';
+
+  const filterClass = leaderboardScope === 'class' ? profile.className : '';
+  const res = await fetchLeaderboard({ className: filterClass });
+
+  el.lbLoading.classList.add('hidden');
+
+  if (res.ok) {
+    if (leaderboardScope === 'class' && !profile.className) {
+      el.lbNotice.textContent = '請先點擊上方「✎ 編輯資料」填入你的班別（如 4A），即可篩選本班排名。';
+      el.lbNotice.classList.remove('hidden');
+    }
+    renderLeaderboardRows(res.rows);
+    return;
+  }
+
+  // 離線或未設定 API_URL：顯示提示並降級顯示玩家本機紀錄
+  if (res.reason === 'NO_API_URL') {
+    el.lbNotice.textContent =
+      '尚未於 sync.js 設定雲端 API_URL，目前為本機預覽模式，以下顯示你的本機戰績紀錄。';
+  } else {
+    el.lbNotice.textContent =
+      '目前無法連線至排行榜伺服器（離線狀態），以下降級顯示你的本機戰績紀錄。';
+  }
+  el.lbNotice.classList.remove('hidden');
+  renderLeaderboardRows([getLocalPlayerRecord()]);
+}
+
+function openLeaderboardModal(initialScope = null) {
+  audio.playClick();
+  if (initialScope) {
+    leaderboardScope = initialScope;
+  }
+  el.lbProfileForm.classList.add('hidden');
+  el.modalLeaderboard.classList.remove('hidden');
+  loadLeaderboardData();
 }
 
 // ==================== 畫面 D：全 39 隻文靈像素圖鑑＋老師預覽模式 ====================
@@ -1520,8 +1760,36 @@ function bindEvents() {
     syncBgmButton();
   });
 
+  el.titleLoginCard.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const className = el.titleInpClass.value.trim().toUpperCase();
+    const studentNo = el.titleInpNo.value.trim();
+    const name = el.titleInpName.value.trim();
+
+    if (!className || !studentNo || !name) {
+      audio.playWrong();
+      el.titleLoginError.classList.remove('hidden');
+      if (!className) el.titleInpClass.focus();
+      else if (!studentNo) el.titleInpNo.focus();
+      else el.titleInpName.focus();
+      return;
+    }
+
+    saveStudentProfile({ className, studentNo, name });
+    el.titleLoginError.classList.add('hidden');
+    syncTitleAuthUI(false);
+    enterGameFromTitle();
+  });
+
+  el.btnTitleSwitchUser.addEventListener('click', () => {
+    audio.playClick();
+    syncTitleAuthUI(true);
+    el.titleInpClass.focus();
+  });
+
   window.addEventListener('keydown', (e) => {
     if (!el.screens.title.classList.contains('active')) return;
+    if (!el.titleLoginCard.classList.contains('hidden')) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       audio.playClick();
@@ -1554,6 +1822,59 @@ function bindEvents() {
 
   el.gymMapGrid.addEventListener('click', handleMapClick);
   el.hiddenGymSlot.addEventListener('click', handleMapClick);
+
+  el.btnOpenLeaderboard.addEventListener('click', () => {
+    openLeaderboardModal('all');
+  });
+
+  el.btnCaptureLeaderboard.addEventListener('click', () => {
+    openLeaderboardModal('all');
+  });
+
+  el.btnLbClose.addEventListener('click', () => {
+    audio.playClick();
+    el.modalLeaderboard.classList.add('hidden');
+  });
+
+  el.modalLeaderboard.addEventListener('click', (e) => {
+    if (e.target === el.modalLeaderboard) {
+      el.modalLeaderboard.classList.add('hidden');
+    }
+  });
+
+  el.btnLbEditProfile.addEventListener('click', () => {
+    audio.playClick();
+    el.lbProfileForm.classList.toggle('hidden');
+  });
+
+  el.lbProfileForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    audio.playClick();
+    saveStudentProfile({
+      className: el.inpClass.value,
+      studentNo: el.inpNo.value,
+      name: el.inpName.value
+    });
+    el.lbProfileForm.classList.add('hidden');
+    loadLeaderboardData();
+  });
+
+  el.lbTabAll.addEventListener('click', () => {
+    audio.playClick();
+    leaderboardScope = 'all';
+    loadLeaderboardData();
+  });
+
+  el.lbTabClass.addEventListener('click', () => {
+    audio.playClick();
+    leaderboardScope = 'class';
+    loadLeaderboardData();
+  });
+
+  el.btnLbRefresh.addEventListener('click', () => {
+    audio.playClick();
+    loadLeaderboardData();
+  });
 
   el.btnOpenPokedex.addEventListener('click', () => {
     audio.playClick();

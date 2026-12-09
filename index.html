@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=7" />
+  <link rel="stylesheet" href="./style.css?v=11" />
 </head>
 <body>
   <div class="console-shell">
@@ -98,10 +98,30 @@
             <div class="gb-pocket-sub pixel-num">POCKET WENLING・DSE 十二道館</div>
           </div>
 
-          <!-- 經典 Game Boy 開始選單 -->
+          <!-- 經典 Game Boy 開始選單／首次登入登記 -->
           <div class="gb-press-start-banner pixel-num">★ PRESS START ★</div>
 
-          <nav id="title-menu" class="gb-start-menu" aria-label="開始畫面選單">
+          <!-- 首次進入：必須先填寫班別、學號、姓名（本機記憶，下次免重填） -->
+          <form id="title-login-card" class="gb-login-card" novalidate>
+            <div class="gb-login-title">📝 訓練家報到（本機自動記憶，下次免重填）</div>
+            <div class="gb-login-grid">
+              <input id="title-inp-class" class="pixel-input" type="text" maxlength="8" placeholder="班別 (如 4A)" aria-label="班別" required />
+              <input id="title-inp-no" class="pixel-input" type="text" maxlength="4" placeholder="學號 (如 12)" aria-label="學號" required />
+              <input id="title-inp-name" class="pixel-input" type="text" maxlength="16" placeholder="姓名" aria-label="姓名" required />
+            </div>
+            <p id="title-login-error" class="gb-login-error hidden" role="alert">請完整填寫班別、學號及姓名！</p>
+            <button id="btn-title-login-submit" class="pixel-btn pixel-btn-primary gb-login-submit" type="submit">
+              ▶ 登記並進入十二道館
+            </button>
+          </form>
+
+          <!-- 已登記玩家：自動帶出歡迎列（可按切換學生修改） -->
+          <div id="title-welcome-bar" class="gb-welcome-bar hidden">
+            <span id="title-welcome-text" class="gb-welcome-text"></span>
+            <button id="btn-title-switch-user" class="pixel-mini-btn" type="button">切換學生</button>
+          </div>
+
+          <nav id="title-menu" class="gb-start-menu hidden" aria-label="開始畫面選單">
             <button id="btn-start-game" class="gb-menu-item is-selected" data-menu-idx="0" type="button">
               <span class="gb-cursor" aria-hidden="true">▶</span>
               <span class="pixel-num">CONTINUE</span>
@@ -188,6 +208,9 @@
           </div>
 
           <div class="home-toolbar">
+            <button id="btn-open-leaderboard" class="pixel-btn pixel-btn-gold" type="button">
+              🏆 全班排行榜（榮譽榜）
+            </button>
             <button id="btn-open-pokedex" class="pixel-btn pixel-btn-secondary" type="button">
               📖 文靈圖鑑
             </button>
@@ -359,6 +382,12 @@
                 <p id="award-accuracy-summary" class="badge-award-meta"></p>
               </div>
             </div>
+            <div id="capture-sync-box" class="capture-sync-box hidden">
+              <span id="capture-sync-msg" class="capture-sync-msg">🏆 戰績已同步至全班排行榜！</span>
+              <button id="btn-capture-leaderboard" class="pixel-btn pixel-btn-gold" type="button">
+                🏆 查看最新排名
+              </button>
+            </div>
             <button id="btn-capture-review" class="pixel-btn pixel-btn-accent hidden" type="button">
               📝 檢視錯題溫習報告（可匯出文字／圖片）
             </button>
@@ -505,8 +534,66 @@
         <button id="btn-unlock-ok" class="pixel-btn pixel-btn-accent" type="button">★ 前往隱藏冠軍道館！</button>
       </div>
     </div>
+    <!-- ==================== 彈窗 4：全班排行榜（榮譽榜） ==================== -->
+    <div id="modal-leaderboard" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lb-modal-title">
+      <div class="modal-card lb-modal-card pixel-box">
+        <div class="modal-header">
+          <h3 id="lb-modal-title" class="picker-title">🏆 全班排行榜（榮譽榜）</h3>
+          <button id="btn-lb-close" class="pixel-mini-btn" type="button" aria-label="關閉排行榜">✕</button>
+        </div>
+
+        <!-- 學生個人資料列（自動記憶班別、學號、姓名） -->
+        <div class="lb-profile-box">
+          <div id="lb-profile-summary" class="lb-profile-summary">
+            <span id="lb-profile-text">未設定學生資料（設定後即可篩選本班與標記你的排名）</span>
+            <button id="btn-lb-edit-profile" class="pixel-mini-btn" type="button">✎ 編輯資料</button>
+          </div>
+          <form id="lb-profile-form" class="lb-profile-form hidden">
+            <input id="inp-class" class="pixel-input" type="text" maxlength="8" placeholder="班別(如4A)" aria-label="班別" />
+            <input id="inp-no" class="pixel-input" type="text" maxlength="4" placeholder="學號(如12)" aria-label="學號" />
+            <input id="inp-name" class="pixel-input" type="text" maxlength="16" placeholder="姓名" aria-label="姓名" />
+            <button id="btn-lb-save-profile" class="pixel-mini-btn lb-save-btn" type="submit">✓ 儲存</button>
+          </form>
+        </div>
+
+        <!-- 全級／本班分頁＋重新整理 -->
+        <div class="lb-controls">
+          <div class="lb-tabs" role="tablist" aria-label="排行榜範圍">
+            <button id="lb-tab-all" class="lb-tab active" type="button" role="tab" aria-selected="true" data-scope="all">
+              🌐 全級
+            </button>
+            <button id="lb-tab-class" class="lb-tab" type="button" role="tab" aria-selected="false" data-scope="class">
+              🏫 本班
+            </button>
+          </div>
+          <button id="btn-lb-refresh" class="pixel-mini-btn" type="button">↻ 重新整理</button>
+        </div>
+
+        <!-- 復古像素風載入動畫 -->
+        <div id="lb-loading" class="lb-loading hidden" role="status" aria-live="polite">
+          <div class="lb-pixel-dots" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </div>
+          <div class="lb-loading-text">載入中...</div>
+        </div>
+
+        <!-- 離線或未設定 API 降級提示 -->
+        <div id="lb-notice" class="lb-notice hidden" role="status"></div>
+
+        <!-- 排行榜列表 -->
+        <div class="lb-list-wrap">
+          <div class="lb-list-head" aria-hidden="true">
+            <span>名次</span>
+            <span>班別／姓名</span>
+            <span>徽章</span>
+            <span>答對率</span>
+          </div>
+          <ul id="lb-list" class="lb-list" aria-label="榮譽榜名單"></ul>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <script type="module" src="./app.js?v=8"></script>
+  <script type="module" src="./app.js?v=10"></script>
 </body>
 </html>
