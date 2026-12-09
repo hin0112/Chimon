@@ -2246,6 +2246,31 @@ body {
 }
 
 @media (max-width: 540px) {
+  .top-bar {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .top-bar-left {
+    flex: 1;
+    min-width: 0;
+    gap: 5px;
+  }
+
+  .top-bar-right {
+    flex-shrink: 0;
+    gap: 4px;
+  }
+
+  .top-screen-label {
+    font-size: 0.76rem;
+  }
+
+  .pixel-mini-btn {
+    font-size: 0.72rem;
+    padding: 3px 6px;
+  }
+
   .hero-top-row {
     flex-direction: column;
     text-align: center;

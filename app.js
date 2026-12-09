@@ -1,6 +1,6 @@
 // app.js — 中文小精寶：DSE 十二道館＋隱藏冠軍道館（39 隻像素文靈＋九大屬性相剋特效引擎）
 
-import { audio } from './audio.js?v=3';
+import { audio } from './audio.js?v=4';
 import {
   renderEnemyToCanvas,
   renderPlayerToCanvas,
@@ -76,6 +76,9 @@ const el = {
   // 頂部工具列
   btnBackHome: document.getElementById('btn-back-home'),
   topScreenLabel: document.getElementById('top-screen-label'),
+  btnBgm: document.getElementById('btn-bgm'),
+  bgmIcon: document.getElementById('bgm-icon'),
+  bgmText: document.getElementById('bgm-text'),
   btnMute: document.getElementById('btn-mute'),
   muteIcon: document.getElementById('mute-icon'),
   muteText: document.getElementById('mute-text'),
@@ -470,9 +473,13 @@ function showScreen(name) {
   el.btnBackHome.classList.toggle('hidden', name === 'home');
 
   if (name === 'home') {
+    audio.setBgmTrack('overworld');
     renderHome();
-  } else if (name === 'pokedex') {
-    renderPokedex();
+  } else if (name === 'pokedex' || name === 'review' || name === 'defeat') {
+    audio.setBgmTrack('overworld');
+    if (name === 'pokedex') renderPokedex();
+  } else if (name === 'capture') {
+    audio.setBgmTrack('victory');
   }
 }
 
@@ -481,6 +488,14 @@ function syncMuteButton() {
   el.btnMute.setAttribute('aria-pressed', String(muted));
   el.muteIcon.textContent = muted ? '🔇' : '🔊';
   el.muteText.textContent = muted ? '已靜音' : '音效開';
+  syncBgmButton();
+}
+
+function syncBgmButton() {
+  const on = audio.isBgmEnabled() && !audio.isMuted();
+  el.btnBgm.setAttribute('aria-pressed', String(on));
+  el.bgmIcon.textContent = on ? '🎵' : '🔇';
+  el.bgmText.textContent = on ? '音樂開' : '音樂關';
 }
 
 // ==================== 畫面 A：十二道館大地圖渲染 ====================
@@ -753,6 +768,10 @@ function loadStageEnemy(playEvolutionAnim = false) {
     audio.playEvolve();
     triggerTempClass(el.enemySpriteBox, 'anim-evolve', 1220);
   }
+
+  // 第 3 關館主 BOSS 或單元十三隱藏道館切換至終極 BOSS 戰鬥曲
+  const useBossTrack = Boolean(stage.isBoss || battle.gym.isHidden);
+  audio.setBgmTrack(useBossTrack ? 'boss' : 'battle');
 
   updateHpBar(el.enemyHpBar, battle.enemyHp);
   updatePlayerStatusUI();
@@ -1375,6 +1394,11 @@ function handleMapClick(e) {
 }
 
 function bindEvents() {
+  el.btnBgm.addEventListener('click', () => {
+    audio.toggleBgm();
+    syncBgmButton();
+  });
+
   el.btnMute.addEventListener('click', () => {
     audio.toggleMute();
     syncMuteButton();
