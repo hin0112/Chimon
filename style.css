@@ -74,8 +74,8 @@ body {
 /* ==================== 掌機外框與視窗 ==================== */
 .console-shell {
   width: 100%;
-  max-width: 760px;
-  min-height: min(720px, calc(100dvh - 32px));
+  max-width: 860px;
+  min-height: min(760px, calc(100dvh - 32px));
   background: var(--paper-warm);
   border: 4px solid var(--ink);
   box-shadow:
@@ -1146,6 +1146,136 @@ body {
   gap: 10px;
 }
 
+.pixel-btn-accent {
+  background: #b45309;
+}
+.pixel-btn-accent:hover:not(:disabled) {
+  background: #92400e;
+}
+
+/* ==================== 畫面 F：全題庫特訓錯題溫習報告 ==================== */
+.review-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.review-kicker {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.review-title {
+  margin: 0;
+  font-size: 1.2rem;
+  color: var(--ink);
+}
+
+.review-summary {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.export-actions,
+.review-footer-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.export-status-msg {
+  margin: 2px 0 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #15803d;
+  background: #dcfce7;
+  border: 2px solid #15803d;
+  padding: 6px 10px;
+}
+
+.review-perfect {
+  text-align: center;
+  background: #f0fdf4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.perfect-badge {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #15803d;
+}
+
+.review-perfect p {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.review-mistake-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.review-mistake-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.review-card-tag {
+  align-self: flex-start;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: #dbeafe;
+  border: 2px solid #93c5fd;
+  padding: 1px 7px;
+}
+
+.review-card-q {
+  font-family: var(--font-readable-zh);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+  white-space: pre-line;
+}
+
+.review-card-answers {
+  background: #f8fafc;
+  border: 2px solid var(--border-inner);
+  padding: 8px 10px;
+  font-family: var(--font-readable-zh);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.review-card-exp {
+  background: #fffbeb;
+  border: 2px solid #d97706;
+  padding: 8px 10px;
+  font-family: var(--font-readable-zh);
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #78350f;
+}
+
 /* ==================== 答錯強制彈出「文言解析卡」彈窗 ==================== */
 .modal-overlay {
   position: fixed;
@@ -1407,7 +1537,9 @@ body {
   }
 
   .capture-done-actions,
-  .defeat-actions {
+  .defeat-actions,
+  .export-actions,
+  .review-footer-actions {
     grid-template-columns: 1fr;
   }
 
@@ -1415,4 +1547,429 @@ body {
     width: 68px;
     height: 68px;
   }
+
+  .hero-top-row {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .home-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .gym-map-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gym-card-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .map-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hidden-card-unlocked .hidden-card-body {
+    flex-direction: column;
+    text-align: center;
+  }
 }
+
+/* ==================== 十二道館大地圖與屬性系統 ==================== */
+.hero-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  margin-bottom: 12px;
+}
+
+.hero-text-col {
+  flex: 1;
+  min-width: 0;
+}
+
+.hero-top-row .hero-showcase {
+  margin: 0;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.home-toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.home-toolbar .pixel-btn {
+  padding: 9px 10px;
+  font-size: 0.88rem;
+}
+
+.map-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 2px 0;
+}
+
+.map-section-title {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.map-section-hint {
+  font-family: var(--font-readable-zh);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.gym-map-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.gym-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.1s ease;
+}
+
+.gym-card.cleared {
+  background: linear-gradient(180deg, #fffdf0 0%, var(--paper) 100%);
+}
+
+.gym-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.gym-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.unit-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--ink);
+  color: #f8fafc;
+  padding: 1px 6px;
+}
+
+.gym-badge-icon {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.gym-badge-icon.locked {
+  opacity: 0.28;
+  filter: grayscale(1);
+}
+
+.gym-card-title {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.gym-card-sub {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-family: var(--font-readable-zh);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.gym-acc-pill {
+  font-family: var(--font-pixel-en);
+  font-size: 0.72rem;
+  background: #e2e8f0;
+  color: var(--ink);
+  border: 2px solid var(--border-inner);
+  padding: 1px 5px;
+}
+
+.gym-acc-pill.has-score {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #15803d;
+}
+
+.gym-card-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin-top: auto;
+}
+
+.gym-card-actions .pixel-btn {
+  padding: 8px 6px;
+  font-size: 0.82rem;
+}
+
+/* 九大屬性徽章顏色 */
+.type-badge[data-el='儒家系'] { background: #1d4ed8; }
+.type-badge[data-el='道家系'] { background: #0f766e; }
+.type-badge[data-el='史傳系'] { background: #b91c1c; }
+.type-badge[data-el='奏議系'] { background: #4338ca; }
+.type-badge[data-el='論說系'] { background: #0369a1; }
+.type-badge[data-el='山水系'] { background: #15803d; }
+.type-badge[data-el='唐詩系'] { background: #b45309; }
+.type-badge[data-el='宋詞系'] { background: #9d174d; }
+.type-badge[data-el='傳說系'] { background: #92400e; color: #fef08a; }
+
+/* 隱藏冠軍道館卡 */
+.hidden-card-locked {
+  background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+  color: #e2e8f0;
+  border-color: #0f172a;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hidden-locked-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hidden-silhouette {
+  width: 72px;
+  height: 62px;
+  flex-shrink: 0;
+  filter: brightness(0) invert(0.85) opacity(0.35);
+}
+
+.hidden-locked-title {
+  margin: 0 0 4px;
+  font-size: 1.08rem;
+  color: #fde047;
+}
+
+.hidden-locked-desc {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.85rem;
+  color: #cbd5e1;
+  line-height: 1.45;
+}
+
+.unlock-progress-track {
+  height: 12px;
+  background: #0f172a;
+  border: 2px solid #64748b;
+  overflow: hidden;
+}
+
+.unlock-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #fde047);
+  transition: width 0.35s ease;
+}
+
+.hidden-card-unlocked {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border-color: #92400e;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hidden-card-body {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.hidden-boss-preview {
+  width: 82px;
+  height: 70px;
+  flex-shrink: 0;
+  animation: gentleBob 2.1s ease-in-out infinite;
+}
+
+/* 分節刷題特訓選單彈窗 */
+.picker-title {
+  margin: 0;
+  font-size: 1.02rem;
+  color: var(--ink);
+}
+
+.picker-desc {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.picker-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.picker-section-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.picker-sec-btn {
+  font-family: var(--font-pixel-zh);
+  font-size: 0.86rem;
+  font-weight: 700;
+  background: #f8fafc;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  padding: 9px 8px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.picker-sec-btn:hover {
+  background: #dbeafe;
+}
+
+.picker-sec-count {
+  font-family: var(--font-pixel-en);
+  font-size: 0.72rem;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+/* 隱藏道館解鎖慶祝彈窗 */
+.unlock-card {
+  text-align: center;
+  align-items: center;
+  background: linear-gradient(180deg, #fffbeb 0%, var(--paper) 100%);
+}
+
+.unlock-sparkles {
+  font-size: 1.5rem;
+  color: #f59e0b;
+  letter-spacing: 0.25em;
+  animation: popIn 0.5s ease-out;
+}
+
+.unlock-badge-tag {
+  font-size: 0.82rem;
+  font-weight: 700;
+  background: #fef08a;
+  color: #854d0e;
+  border: 2px solid var(--ink);
+  padding: 2px 10px;
+}
+
+.unlock-title {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #92400e;
+}
+
+.unlock-boss-sprite {
+  width: 112px;
+  height: 94px;
+  animation: gentleBob 1.8s ease-in-out infinite;
+}
+
+.unlock-desc {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+/* 13 館文靈圖鑑列表 */
+.pokedex-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dex-gym-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dex-gym-card.locked {
+  opacity: 0.72;
+  background: #f1f5f9;
+}
+
+.dex-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.dex-card-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.dex-sections-line {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 540px) {
+  .hero-top-row {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .home-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .gym-map-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .picker-section-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .map-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .hidden-card-unlocked .hidden-card-body,
+  .hidden-locked-row {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+

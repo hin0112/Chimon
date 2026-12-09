@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>中文小精寶｜文言文寶可夢：DSE 十二道館</title>
-  <meta name="description" content="將香港中學文憑試（DSE）中文科十二篇指定文言範文轉化為復古像素風回合制對戰遊戲，從第 1 道館《勸學》開始收服文靈！" />
+  <meta name="description" content="將香港中學文憑試（DSE）中文科十二篇指定文言範文及隱藏跨篇章冠軍道館（共 827 題）轉化為復古像素風回合制對戰遊戲！" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
@@ -15,9 +15,9 @@
     <!-- 頂部掌機狀態列 -->
     <header class="top-bar" aria-label="遊戲頂部工具列">
       <div class="top-bar-left">
-        <button id="btn-back-home" class="pixel-mini-btn hidden" type="button" aria-label="返回道館主頁">◀ 主頁</button>
+        <button id="btn-back-home" class="pixel-mini-btn hidden" type="button" aria-label="返回道館大地圖">◀ 大地圖</button>
         <span class="console-brand">DSE-GBC</span>
-        <span id="top-screen-label" class="top-screen-label">道館主頁</span>
+        <span id="top-screen-label" class="top-screen-label">十二道館大地圖</span>
       </div>
       <div class="top-bar-right">
         <button id="btn-mute" class="pixel-mini-btn" type="button" aria-pressed="false" aria-label="切換音效靜音">
@@ -27,75 +27,73 @@
     </header>
 
     <main id="game-viewport" class="game-viewport">
-      <!-- ==================== 畫面 A：標題與道館主頁 ==================== -->
+      <!-- ==================== 畫面 A：十二道館大地圖（主頁） ==================== -->
       <section id="screen-home" class="screen screen-home active" aria-labelledby="game-title">
         <div class="title-hero pixel-box">
-          <div class="hero-kicker">香港 DSE 指定文言範文 RPG</div>
-          <h1 id="game-title" class="game-title">文言文寶可夢：<br />DSE 十二道館</h1>
-          <div class="hero-showcase">
-            <div class="hero-sprite-wrap" id="home-player-sprite"></div>
-            <div class="hero-vs" aria-hidden="true">VS</div>
-            <div class="hero-sprite-wrap hero-enemy-float" id="home-enemy-sprite"></div>
-          </div>
-          <p class="hero-subtitle">挑戰第 1 道館《勸學》，擊敗「青藍靈」三階段進化並收服入圖鑑！</p>
-        </div>
-
-        <div class="stats-strip">
-          <div class="stat-card pixel-box-sm">
-            <span class="stat-label">道館徽章</span>
-            <div class="stat-value-row">
-              <span id="home-badge-icon" class="mini-badge-slot"></span>
-              <strong id="home-badge-count" class="pixel-num">0 / 12</strong>
+          <div class="hero-top-row">
+            <div class="hero-text-col">
+              <div class="hero-kicker">香港 DSE 十二篇指定文言範文 RPG</div>
+              <h1 id="game-title" class="game-title">文言文寶可夢：DSE 十二道館</h1>
+              <p id="home-bank-info" class="hero-subtitle">收錄 12 篇指定範文＋隱藏跨篇章冠軍道館（共 827 題）</p>
+            </div>
+            <div class="hero-showcase">
+              <div class="hero-sprite-wrap" id="home-player-sprite"></div>
+              <div class="hero-vs" aria-hidden="true">VS</div>
+              <div class="hero-sprite-wrap hero-enemy-float" id="home-enemy-sprite"></div>
             </div>
           </div>
-          <div class="stat-card pixel-box-sm">
-            <span class="stat-label">歷史最高答對率</span>
-            <strong id="home-best-accuracy" class="pixel-num">--%</strong>
+
+          <div class="stats-strip">
+            <div class="stat-card pixel-box-sm">
+              <span class="stat-label">主道館徽章</span>
+              <div class="stat-value-row">
+                <span id="home-badge-icon" class="mini-badge-slot"></span>
+                <strong id="home-badge-count" class="pixel-num">0 / 12</strong>
+              </div>
+            </div>
+            <div class="stat-card pixel-box-sm">
+              <span class="stat-label">全館平均最高答對率</span>
+              <strong id="home-best-accuracy" class="pixel-num">--%</strong>
+            </div>
+          </div>
+
+          <div class="home-toolbar">
+            <button id="btn-open-pokedex" class="pixel-btn pixel-btn-secondary" type="button">
+              📖 文靈圖鑑
+            </button>
+            <button id="btn-open-last-report" class="pixel-btn pixel-btn-accent hidden" type="button">
+              📝 上次特訓報告
+            </button>
+            <button id="btn-reset-progress" class="pixel-btn pixel-btn-danger" type="button">
+              ↺ 重置進度
+            </button>
           </div>
         </div>
 
-        <div class="mode-selector pixel-box-sm" role="radiogroup" aria-label="選擇挑戰模式">
-          <span class="mode-label">挑戰模式</span>
-          <div class="mode-options">
-            <button id="mode-quick" class="mode-pill active" type="button" data-mode="quick" aria-checked="true">
-              ⚡ 道館精選戰（9 題隨機）
-            </button>
-            <button id="mode-all" class="mode-pill" type="button" data-mode="all" aria-checked="false">
-              📚 全題庫特訓（58 題順序）
-            </button>
-          </div>
+        <!-- 單元一至單元十二 主道館大地圖 -->
+        <div class="map-section-head">
+          <h2 class="map-section-title">◆ 十二大指定範文道館</h2>
+          <span class="map-section-hint">道館挑戰：每關隨機抽 3 題（共 9 題）｜特訓：可按分節刷題＋補血</span>
         </div>
+        <div id="gym-map-grid" class="gym-map-grid" aria-label="十二道館列表"></div>
 
-        <nav class="home-actions" aria-label="主選單">
-          <button id="btn-enter-gym" class="pixel-btn pixel-btn-primary" type="button">
-            ▶ 進入《勸學》道館
-          </button>
-          <button id="btn-open-pokedex" class="pixel-btn pixel-btn-secondary" type="button">
-            📖 文靈圖鑑（溫習筆記）
-          </button>
-          <button id="btn-reset-progress" class="pixel-btn pixel-btn-danger" type="button">
-            ↺ 重置進度
-          </button>
-        </nav>
-
-        <footer class="home-footer">
-          <span id="home-bank-info">MVP 篇章：《勸學》（58 題完整題庫）</span>
-          <span>・</span>
-          <span>其餘 11 篇道館待擴充</span>
-        </footer>
+        <!-- 單元十三 隱藏冠軍道館 -->
+        <div class="map-section-head">
+          <h2 class="map-section-title">★ 隱藏冠軍道館</h2>
+          <span id="hidden-status-hint" class="map-section-hint">集齊 12 枚主道館徽章解鎖</span>
+        </div>
+        <div id="hidden-gym-slot" class="hidden-gym-slot" aria-label="隱藏冠軍道館"></div>
       </section>
 
       <!-- ==================== 畫面 B：回合制戰鬥畫面 ==================== -->
       <section id="screen-battle" class="screen screen-battle" aria-label="回合制戰鬥畫面">
-        <!-- 上方對戰區 -->
         <div id="battle-arena" class="battle-arena">
           <div id="attack-flash" class="attack-flash" aria-hidden="true"></div>
 
-          <!-- 上半部：敵方資訊卡（左）+ 敵方文靈像素圖（右） -->
           <div class="arena-row arena-row-enemy">
             <div class="status-panel enemy-status pixel-box-sm">
               <div class="status-head">
-                <span id="enemy-name" class="entity-name">藍草芽</span>
+                <span id="enemy-name" class="entity-name">文靈</span>
                 <span id="enemy-level" class="entity-level pixel-num">LV.1</span>
               </div>
               <div class="status-tags">
@@ -116,7 +114,6 @@
             </div>
           </div>
 
-          <!-- 下半部：玩家背影像素圖（左）+ 玩家狀態卡（右） -->
           <div class="arena-row arena-row-player">
             <div class="sprite-stage player-stage">
               <div class="battle-platform player-platform"></div>
@@ -135,7 +132,7 @@
                 </div>
               </div>
               <div class="hp-numbers">
-                <span id="question-progress" class="q-progress">題目 1 / 6</span>
+                <span id="question-progress" class="q-progress">題目 1 / 9</span>
                 <span id="player-hp-text" class="pixel-num">100 / 100</span>
               </div>
               <div id="heal-action-row" class="heal-action-row hidden">
@@ -147,17 +144,15 @@
           </div>
         </div>
 
-        <!-- 下方經典對話與作答區 -->
         <div class="battle-console">
           <div id="dialog-box" class="dialog-box pixel-box" role="region" aria-live="polite" title="點擊即時顯示全文">
             <div class="dialog-meta">
-              <span id="question-tag" class="dialog-tag">第 1 關 - 字詞</span>
+              <span id="question-tag" class="dialog-tag">第 1 關</span>
               <span id="typewriter-hint" class="typewriter-hint">點擊對話框加速</span>
             </div>
             <p id="dialog-text" class="dialog-text"></p>
           </div>
 
-          <!-- 2x2 寶可夢招式選項網格 -->
           <div id="options-grid" class="options-grid" role="group" aria-label="選擇招式答案">
             <button class="move-btn" data-index="0" id="opt-0" type="button">
               <span class="move-key pixel-num">A</span>
@@ -177,7 +172,6 @@
             </button>
           </div>
 
-          <!-- 答對後的「效果拔群！」簡短回饋列 -->
           <div id="correct-feedback-panel" class="feedback-panel pixel-box hidden">
             <div class="feedback-header">
               <span class="feedback-super">★ 效果拔群！</span>
@@ -193,7 +187,7 @@
       <section id="screen-capture" class="screen screen-capture" aria-label="收服文靈與頒發徽章">
         <div class="capture-card pixel-box">
           <div class="capture-banner">道館挑戰成功！</div>
-          <h2 id="capture-title" class="capture-title">擊敗館主荀子與「積土巨龍」！</h2>
+          <h2 id="capture-title" class="capture-title">擊敗館主！</h2>
 
           <div class="capture-stage">
             <div id="capture-target-sprite" class="capture-target"></div>
@@ -202,99 +196,43 @@
           </div>
 
           <p id="capture-message" class="capture-message">
-            青藍靈已被削弱！點擊下方按鈕投擲「文靈球」收服它，並領取《勸學》徽章！
+            文靈已被削弱！點擊下方按鈕投擲「文靈球」收服它，並領取道館徽章！
           </p>
 
           <button id="btn-throw-ball" class="pixel-btn pixel-btn-primary" type="button">
             ● 投擲文靈球
           </button>
 
-          <!-- 收服成功後顯示徽章頒發區 -->
           <div id="badge-award-panel" class="badge-award-panel hidden">
             <div class="badge-showcase">
               <div id="award-badge-sprite" class="award-badge-sprite"></div>
               <div class="badge-info">
                 <div class="badge-award-label">獲得道館徽章</div>
-                <strong id="award-badge-name" class="badge-award-name">勸學徽章</strong>
+                <strong id="award-badge-name" class="badge-award-name">道館徽章</strong>
                 <p id="award-accuracy-summary" class="badge-award-meta"></p>
               </div>
             </div>
+            <button id="btn-capture-review" class="pixel-btn pixel-btn-accent hidden" type="button">
+              📝 檢視錯題溫習報告（可匯出文字／圖片）
+            </button>
             <div class="capture-done-actions">
               <button id="btn-capture-pokedex" class="pixel-btn pixel-btn-secondary" type="button">📖 查看文靈圖鑑</button>
-              <button id="btn-capture-home" class="pixel-btn pixel-btn-primary" type="button">回到道館主頁</button>
+              <button id="btn-capture-home" class="pixel-btn pixel-btn-primary" type="button">回到道館大地圖</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== 畫面 D：文靈圖鑑（溫習筆記卡） ==================== -->
-      <section id="screen-pokedex" class="screen screen-pokedex" aria-label="文靈圖鑑溫習筆記">
+      <!-- ==================== 畫面 D：全十三道館文靈圖鑑 ==================== -->
+      <section id="screen-pokedex" class="screen screen-pokedex" aria-label="文靈圖鑑">
         <div class="pokedex-header pixel-box-sm">
           <div>
-            <span class="pokedex-id pixel-num">No.001</span>
-            <h2 class="pokedex-title">青藍靈・《勸學》圖鑑</h2>
+            <span class="pokedex-id pixel-num">DSE DEX</span>
+            <h2 class="pokedex-title">十二道館＋冠軍文靈圖鑑</h2>
           </div>
-          <span id="pokedex-status-pill" class="type-badge">未收服</span>
+          <span id="pokedex-count-pill" class="type-badge">已收服 0 / 13</span>
         </div>
-
-        <!-- 未解鎖狀態 -->
-        <div id="pokedex-locked" class="pokedex-locked pixel-box">
-          <div id="pokedex-silhouette" class="pokedex-silhouette"></div>
-          <p class="pokedex-locked-text">
-            尚未收服「青藍靈」！<br />
-            請先通關第 1 道館《勸學》並投擲文靈球，即可解鎖完整 DSE 濃縮溫習筆記。
-          </p>
-          <button id="btn-pokedex-go-gym" class="pixel-btn pixel-btn-primary" type="button">▶ 立即挑戰《勸學》道館</button>
-        </div>
-
-        <!-- 已解鎖完整溫習筆記卡 -->
-        <div id="pokedex-unlocked" class="pokedex-unlocked hidden">
-          <div class="pokedex-profile pixel-box">
-            <div class="pokedex-evo-row">
-              <div class="evo-item">
-                <div id="dex-sprite-1" class="evo-sprite"></div>
-                <span>Lv.1 藍草芽</span>
-              </div>
-              <span class="evo-arrow" aria-hidden="true">▶</span>
-              <div class="evo-item">
-                <div id="dex-sprite-2" class="evo-sprite"></div>
-                <span>Lv.2 冰寒靈</span>
-              </div>
-              <span class="evo-arrow" aria-hidden="true">▶</span>
-              <div class="evo-item">
-                <div id="dex-sprite-3" class="evo-sprite"></div>
-                <span>Lv.3 積土巨龍</span>
-              </div>
-            </div>
-
-            <dl class="dex-meta-grid">
-              <div><dt>篇名</dt><dd id="dex-title"></dd></div>
-              <div><dt>作者</dt><dd id="dex-author"></dd></div>
-              <div><dt>出處</dt><dd id="dex-source"></dd></div>
-              <div><dt>屬性</dt><dd><span id="dex-element" class="type-badge"></span></dd></div>
-            </dl>
-          </div>
-
-          <article class="dex-section pixel-box">
-            <h3 class="dex-section-title">◆ 中心論點</h3>
-            <p id="dex-thesis" class="dex-paragraph"></p>
-          </article>
-
-          <article id="dex-structure-card" class="dex-section pixel-box">
-            <h3 class="dex-section-title">◆ 文章結構脈絡</h3>
-            <p id="dex-structure" class="dex-paragraph"></p>
-          </article>
-
-          <article class="dex-section pixel-box">
-            <h3 class="dex-section-title">◆ 必背修辭與論證手法</h3>
-            <ul id="dex-rhetoric-list" class="dex-list"></ul>
-          </article>
-
-          <article class="dex-section pixel-box">
-            <h3 class="dex-section-title">◆ 必考名句精華</h3>
-            <ul id="dex-quotes-list" class="dex-quotes-list"></ul>
-          </article>
-        </div>
+        <div id="pokedex-list" class="pokedex-list"></div>
       </section>
 
       <!-- ==================== 畫面 E：HP 歸零「眼前一黑」與錯題回顧 ==================== -->
@@ -309,15 +247,49 @@
             <ul id="mistake-list" class="mistake-list"></ul>
           </div>
 
+          <button id="btn-defeat-review" class="pixel-btn pixel-btn-accent hidden" type="button">
+            📝 整理錯題報告與匯出（文字／圖片）
+          </button>
+
           <div class="defeat-actions">
-            <button id="btn-retry-gym" class="pixel-btn pixel-btn-primary" type="button">↺ 重新挑戰道館</button>
-            <button id="btn-defeat-home" class="pixel-btn pixel-btn-secondary" type="button">返回道館主頁</button>
+            <button id="btn-retry-gym" class="pixel-btn pixel-btn-primary" type="button">↺ 重新挑戰本館</button>
+            <button id="btn-defeat-home" class="pixel-btn pixel-btn-secondary" type="button">返回道館大地圖</button>
           </div>
+        </div>
+      </section>
+
+      <!-- ==================== 畫面 F：全題庫特訓錯題溫習報告 ==================== -->
+      <section id="screen-review" class="screen screen-review" aria-label="全題庫特訓錯題溫習報告">
+        <div class="review-header pixel-box">
+          <div class="review-kicker">全題庫特訓・個人溫習整理</div>
+          <h2 id="review-title" class="review-title">錯題溫習報告</h2>
+          <p id="review-summary" class="review-summary"></p>
+          <div class="export-actions">
+            <button id="btn-export-txt" class="pixel-btn pixel-btn-primary" type="button">
+              📄 匯出文字檔 (.txt)
+            </button>
+            <button id="btn-export-png" class="pixel-btn pixel-btn-secondary" type="button">
+              🖼️ 匯出溫習圖片 (.png)
+            </button>
+          </div>
+          <p id="export-status-msg" class="export-status-msg hidden" role="status" aria-live="polite"></p>
+        </div>
+
+        <div id="review-perfect-box" class="review-perfect pixel-box hidden">
+          <div class="perfect-badge">🏆 0 錯題完美通關！</div>
+          <p>你已答對本次特訓所有題目！你仍可點擊上方按鈕匯出滿分成績單文字檔或圖片作留念。</p>
+        </div>
+
+        <ul id="review-mistake-list" class="review-mistake-list"></ul>
+
+        <div class="review-footer-actions">
+          <button id="btn-review-retry" class="pixel-btn pixel-btn-primary" type="button">↺ 再戰本次特訓</button>
+          <button id="btn-review-home" class="pixel-btn pixel-btn-secondary" type="button">◀ 返回道館大地圖</button>
         </div>
       </section>
     </main>
 
-    <!-- ==================== 強制彈出：答錯「文言解析卡」彈窗 ==================== -->
+    <!-- ==================== 彈窗 1：答錯強制彈出「文言解析卡」 ==================== -->
     <div id="modal-explanation" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-exp-title">
       <div class="modal-card pixel-box">
         <div class="modal-header modal-header-wrong">
@@ -342,6 +314,33 @@
           </div>
         </div>
         <button id="btn-modal-continue" class="pixel-btn pixel-btn-primary" type="button">看懂了，繼續 ▶</button>
+      </div>
+    </div>
+
+    <!-- ==================== 彈窗 2：分節刷題特訓選擇器 ==================== -->
+    <div id="modal-section-picker" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+      <div class="modal-card pixel-box">
+        <div class="modal-header">
+          <h3 id="picker-title" class="picker-title">全題庫特訓・選擇刷題分節</h3>
+          <button id="btn-picker-close" class="pixel-mini-btn" type="button" aria-label="關閉">✕</button>
+        </div>
+        <p id="picker-desc" class="picker-desc">特訓模式附帶 🧪 文言傷藥 ×3、💚 3 連擊自動回血，並支援完成後匯出錯題筆記（.txt / .png）。</p>
+        <div id="picker-buttons" class="picker-buttons"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 彈窗 3：隱藏冠軍道館解鎖特效 ==================== -->
+    <div id="modal-hidden-unlock" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="unlock-title">
+      <div class="modal-card unlock-card pixel-box">
+        <div class="unlock-sparkles" aria-hidden="true">✦ ✧ ★ ✧ ✦</div>
+        <div class="unlock-badge-tag">12 / 12 道館徽章集齊！</div>
+        <h3 id="unlock-title" class="unlock-title">神秘隱藏冠軍道館已解鎖！</h3>
+        <div id="unlock-boss-sprite" class="unlock-boss-sprite"></div>
+        <p class="unlock-desc">
+          傳說中的<strong>「單元十三・跨篇章題目」</strong>大門已經開啟！<br />
+          迎接最終挑戰：<strong>隱藏冠軍・文言宗師</strong>（每關抽 5 題，共 15 題；全題庫 100 題）！
+        </p>
+        <button id="btn-unlock-ok" class="pixel-btn pixel-btn-accent" type="button">★ 前往隱藏冠軍道館！</button>
       </div>
     </div>
   </div>
