@@ -1726,7 +1726,7 @@ async function init() {
   bindEvents();
 
   try {
-    const res = await fetch('./data/dse_chinese_gyms.json');
+    const res = await fetch('./data/dse_chinese_gyms.json?v=8');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     worldData = await res.json();
     allGyms = (worldData.gyms || []).map(normalizeGym);
