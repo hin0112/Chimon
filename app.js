@@ -1,17 +1,24 @@
-// app.js — 中文小精寶：DSE 十二道館＋隱藏冠軍道館（827 題）核心遊戲控制器
+// app.js — 中文小精寶：DSE 十二道館＋隱藏冠軍道館（39 隻像素文靈＋九大屬性相剋特效引擎）
 
-import { audio } from './audio.js';
+import { audio } from './audio.js?v=3';
 import {
-  getPlayerSprite,
-  getEnemySprite,
+  renderEnemyToCanvas,
+  renderPlayerToCanvas,
+  renderCompanionToCanvas,
   getSpiritBallSprite,
   getBadgeSprite
-} from './sprites.js';
-import { exportMistakesAsTxt, exportMistakesAsPng } from './export.js';
+} from './js/sprites.js?v=3';
+import {
+  ELEMENT_LIST,
+  getTypeEffectiveness,
+  playElementVfx
+} from './js/vfx.js?v=3';
+import { exportMistakesAsTxt, exportMistakesAsPng } from './export.js?v=3';
 
 const PROGRESS_STORAGE_KEY = 'chinesemon_progress_v2';
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 const UNIT_NUM_ZH = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三'];
+const BASE_UNLOCKED_ELEMENTS = ['儒家系', '山水系'];
 
 const ELEMENT_ATTACKS = {
   儒家系: ['克己復禮', '仁義兼修', '聖賢正氣'],
@@ -33,15 +40,21 @@ let allGyms = [];
 let progress = loadProgress();
 let activeReport = null;
 let pendingUnlockCelebration = false;
+let teacherPreviewMode = false;
+let secretTapCount = 0;
+let secretTapTimer = null;
 let resetConfirmTimer = null;
 let typewriterTimer = null;
 let typewriterFullText = '';
 
 const battle = {
   gym: null,
-  mode: 'challenge', // 'challenge' (動態抽題) | 'drill' (全題庫/分節特訓)
+  mode: 'challenge',
   sectionLabel: null,
+  activeElement: '儒家系',
   potions: 0,
+  masteryStars: 0,
+  stageEarlyKoAwarded: false,
   runStages: [],
   stageIndex: 0,
   questionIndexInStage: 0,
@@ -93,17 +106,26 @@ const el = {
 
   // 戰鬥畫面
   battleArena: document.getElementById('battle-arena'),
+  vfxCanvas: document.getElementById('vfx-canvas'),
   attackFlash: document.getElementById('attack-flash'),
   enemyName: document.getElementById('enemy-name'),
   enemyLevel: document.getElementById('enemy-level'),
   enemyElement: document.getElementById('enemy-element'),
   stageIndicator: document.getElementById('stage-indicator'),
+  masteryStarsChip: document.getElementById('mastery-stars-chip'),
   enemyHpBar: document.getElementById('enemy-hp-bar'),
   enemySpriteBox: document.getElementById('enemy-sprite-box'),
+  enemyCanvas: document.getElementById('enemy-canvas'),
   playerSpriteBox: document.getElementById('player-sprite-box'),
+  playerCanvas: document.getElementById('player-canvas'),
+  companionCanvas: document.getElementById('companion-canvas'),
   playerHpBar: document.getElementById('player-hp-bar'),
   playerHpText: document.getElementById('player-hp-text'),
   comboBadge: document.getElementById('combo-badge'),
+  btnSwitchElement: document.getElementById('btn-switch-element'),
+  playerElementBadge: document.getElementById('player-element-badge'),
+  elementMatchupPill: document.getElementById('element-matchup-pill'),
+  elementPickerStrip: document.getElementById('element-picker-strip'),
   questionProgress: document.getElementById('question-progress'),
   healActionRow: document.getElementById('heal-action-row'),
   btnUsePotion: document.getElementById('btn-use-potion'),
@@ -120,6 +142,7 @@ const el = {
     document.getElementById('opt-3')
   ],
   correctFeedbackPanel: document.getElementById('correct-feedback-panel'),
+  feedbackSuperLabel: document.getElementById('feedback-super-label'),
   correctComboNote: document.getElementById('correct-combo-note'),
   correctExplanation: document.getElementById('correct-explanation'),
   btnCorrectContinue: document.getElementById('btn-correct-continue'),
@@ -127,6 +150,7 @@ const el = {
   // 收服與徽章畫面
   captureTitle: document.getElementById('capture-title'),
   captureTargetSprite: document.getElementById('capture-target-sprite'),
+  captureBossCanvas: document.getElementById('capture-boss-canvas'),
   captureBallWrap: document.getElementById('capture-ball-wrap'),
   captureStars: document.getElementById('capture-stars'),
   captureMessage: document.getElementById('capture-message'),
@@ -140,7 +164,13 @@ const el = {
   btnCaptureHome: document.getElementById('btn-capture-home'),
 
   // 圖鑑畫面
+  pokedexSecretTitle: document.getElementById('pokedex-secret-title'),
   pokedexCountPill: document.getElementById('pokedex-count-pill'),
+  teacherVfxLab: document.getElementById('teacher-vfx-lab'),
+  btnExitTeacher: document.getElementById('btn-exit-teacher'),
+  teacherVfxButtons: document.getElementById('teacher-vfx-buttons'),
+  pokedexVfxCanvas: document.getElementById('pokedex-vfx-canvas'),
+  teacherVfxLabel: document.getElementById('teacher-vfx-label'),
   pokedexList: document.getElementById('pokedex-list'),
 
   // 敗北畫面
@@ -216,6 +246,13 @@ function getExplanationText(q) {
   return `正確答案為「${ansLetter}. ${ansBody}」。建議對照課文原文與註釋溫習此知識點。`;
 }
 
+function makeCanvasBox(renderFn, className = 'pixel-canvas') {
+  const c = document.createElement('canvas');
+  c.className = className;
+  renderFn(c);
+  return c;
+}
+
 // ==================== 題庫標準化 ====================
 function normalizeGym(raw) {
   const element = raw.elementType || '儒家系';
@@ -244,7 +281,6 @@ function normalizeGym(raw) {
     };
   });
 
-  // 依出現順序收集該道館的所有 section 及題數
   const sectionOrder = [];
   const sectionCounts = {};
   for (const q of normalizedQuestions) {
@@ -257,7 +293,6 @@ function normalizeGym(raw) {
 
   const stages = (raw.stages || []).map((st, idx) => {
     const stageNum = Number(st.stage) || idx + 1;
-    const spriteId = stageNum === 1 ? 'stage1' : stageNum === 2 ? 'stage2' : 'stage3';
     return {
       stage: stageNum,
       isBoss: stageNum === 3,
@@ -265,7 +300,6 @@ function normalizeGym(raw) {
         name: st.enemyName || `第 ${stageNum} 關文靈`,
         level: Number(st.level) || stageNum,
         element,
-        spriteId,
         attackName: attacks[Math.min(stageNum - 1, attacks.length - 1)]
       }
     };
@@ -292,11 +326,9 @@ function normalizeGym(raw) {
 function buildChallengeStages(gym) {
   const perStage = gym.isHidden ? 5 : 3;
   const seenSet = new Set(progress.seenQuestionIds[gym.gymId] || []);
-  const newlyDrawnIds = [];
 
   const runStages = gym.stages.map((st) => {
     const stagePool = gym.questions.filter((q) => q.stage === st.stage);
-    // 優先避開獨立出現的「承上題」以免語境斷裂
     const standalone = stagePool.filter((q) => !q.question.startsWith('承上題'));
     const basePool = standalone.length >= perStage ? standalone : stagePool;
 
@@ -306,19 +338,14 @@ function buildChallengeStages(gym) {
     if (unseen.length >= perStage) {
       picked = shuffleArray(unseen).slice(0, perStage);
     } else {
-      // 未抽過的先全拿，其餘重置本關已抽紀錄後補滿，確保單場絕不重複
       picked = [...shuffleArray(unseen)];
       const pickedIds = new Set(picked.map((q) => q.id));
       const refillPool = basePool.filter((q) => !pickedIds.has(q.id));
       picked.push(...shuffleArray(refillPool).slice(0, perStage - picked.length));
-      // 清除本關舊紀錄，下輪重新循環
       basePool.forEach((q) => seenSet.delete(q.id));
     }
 
-    picked.forEach((q) => {
-      seenSet.add(q.id);
-      newlyDrawnIds.push(q.id);
-    });
+    picked.forEach((q) => seenSet.add(q.id));
 
     return {
       ...st,
@@ -344,19 +371,19 @@ function buildDrillStages(gym, sectionName = null) {
     }))
     .filter((st) => st.questions.length > 0);
 
-  // 若某些章節題目未對應預設 stage，保底歸入第 1 關
   if (grouped.length === 0 && filtered.length > 0) {
     return [{ ...gym.stages[0], questions: filtered }];
   }
   return grouped;
 }
 
-// ==================== 本地存檔工具 ====================
+// ==================== 本地存檔與已解鎖屬性 ====================
 function defaultProgress() {
   return {
     clearedGyms: [],
     bestAccuracyByGym: {},
     seenQuestionIds: {},
+    activeElement: '儒家系',
     hiddenUnlockedNotified: false,
     lastFullDrillReport: null
   };
@@ -377,6 +404,7 @@ function loadProgress() {
         parsed.seenQuestionIds && typeof parsed.seenQuestionIds === 'object'
           ? parsed.seenQuestionIds
           : {},
+      activeElement: parsed.activeElement || '儒家系',
       hiddenUnlockedNotified: Boolean(parsed.hiddenUnlockedNotified),
       lastFullDrillReport: parsed.lastFullDrillReport || null
     };
@@ -393,6 +421,16 @@ function saveProgress() {
   }
 }
 
+function getUnlockedElements() {
+  const unlocked = new Set(BASE_UNLOCKED_ELEMENTS);
+  for (const gym of allGyms) {
+    if (progress.clearedGyms.includes(gym.gymId)) {
+      unlocked.add(gym.element);
+    }
+  }
+  return ELEMENT_LIST.filter((e) => unlocked.has(e));
+}
+
 function countClearedMainGyms() {
   return mainGyms.filter((g) => progress.clearedGyms.includes(g.gymId)).length;
 }
@@ -406,7 +444,7 @@ const SCREEN_LABELS = {
   home: '十二道館大地圖',
   battle: '道館對戰',
   capture: '收服文靈',
-  pokedex: '文靈圖鑑',
+  pokedex: '全 39 隻文靈圖鑑',
   defeat: '挑戰結果',
   review: '錯題溫習報告'
 };
@@ -418,9 +456,12 @@ function showScreen(name) {
   });
 
   if (name === 'battle' && battle.gym) {
-    const modeTag = battle.mode === 'drill'
-      ? (battle.sectionLabel ? `特訓・${battle.sectionLabel}` : '全題庫特訓')
-      : '道館挑戰';
+    const modeTag =
+      battle.mode === 'drill'
+        ? battle.sectionLabel
+          ? `特訓・${battle.sectionLabel}`
+          : '全題庫特訓'
+        : '道館挑戰';
     el.topScreenLabel.textContent = `《${battle.gym.shortName}》${modeTag}`;
   } else {
     el.topScreenLabel.textContent = SCREEN_LABELS[name] || '中文小精寶';
@@ -444,8 +485,12 @@ function syncMuteButton() {
 
 // ==================== 畫面 A：十二道館大地圖渲染 ====================
 function renderHome() {
-  el.homePlayerSprite.innerHTML = getPlayerSprite();
-  el.homeEnemySprite.innerHTML = getEnemySprite('stage3', '傳說系', '文言宗師像素圖');
+  el.homePlayerSprite.innerHTML = '';
+  el.homePlayerSprite.appendChild(makeCanvasBox((c) => renderPlayerToCanvas(c, 5)));
+
+  el.homeEnemySprite.innerHTML = '';
+  el.homeEnemySprite.appendChild(makeCanvasBox((c) => renderEnemyToCanvas(c, 'hidden_cross', 3, 4)));
+
   el.homeBadgeIcon.innerHTML = getBadgeSprite('傳說系', '總徽章圖示');
 
   const clearedMain = countClearedMainGyms();
@@ -453,7 +498,6 @@ function renderHome() {
   el.homeBadgeIcon.classList.toggle('locked', clearedMain === 0);
   el.homeBadgeCount.textContent = `${clearedMain} / ${totalMain}`;
 
-  // 計算已挑戰道館的平均最高答對率
   const scores = Object.values(progress.bestAccuracyByGym).filter((v) => typeof v === 'number');
   if (scores.length > 0) {
     const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
@@ -462,7 +506,7 @@ function renderHome() {
     el.homeBestAccuracy.textContent = '--%';
   }
 
-  el.homeBankInfo.textContent = `收錄 ${totalMain} 篇指定範文＋隱藏跨篇章冠軍道館（共 ${worldData.totalQuestions} 題）`;
+  el.homeBankInfo.textContent = `收錄 ${totalMain} 篇指定範文＋隱藏跨篇章冠軍道館（共 ${worldData.totalQuestions} 題・39 隻像素文靈）`;
 
   const savedReport = progress.lastFullDrillReport;
   el.btnOpenLastReport.classList.toggle('hidden', !savedReport);
@@ -470,7 +514,6 @@ function renderHome() {
     el.btnOpenLastReport.textContent = `📝 上次特訓報告（${savedReport.mistakes.length} 錯題）`;
   }
 
-  // 渲染 12 個主道館卡片
   el.gymMapGrid.innerHTML = mainGyms
     .map((gym) => {
       const cleared = progress.clearedGyms.includes(gym.gymId);
@@ -507,16 +550,13 @@ function renderHome() {
     })
     .join('');
 
-  // 渲染單元十三隱藏冠軍道館
   renderHiddenGymCard(clearedMain, totalMain);
 
-  // 還原重置按鈕狀態
   clearTimeout(resetConfirmTimer);
   resetConfirmTimer = null;
   el.btnResetProgress.dataset.armed = 'false';
   el.btnResetProgress.textContent = '↺ 重置進度';
 
-  // 若剛集齊 12 枚徽章且尚未播放解鎖慶祝特效，立即觸發
   if (isHiddenGymUnlocked() && (!progress.hiddenUnlockedNotified || pendingUnlockCelebration)) {
     pendingUnlockCelebration = false;
     progress.hiddenUnlockedNotified = true;
@@ -542,7 +582,7 @@ function renderHiddenGymCard(clearedMain, totalMain) {
     el.hiddenGymSlot.innerHTML = `
       <div class="hidden-card-locked pixel-box" data-hidden-locked="true">
         <div class="hidden-locked-row">
-          <div class="hidden-silhouette">${getEnemySprite('stage3', '傳說系', '神秘隱藏冠軍剪影')}</div>
+          <div class="hidden-silhouette" id="hidden-sil-slot"></div>
           <div>
             <h3 class="hidden-locked-title">？？？神秘隱藏道館</h3>
             <p class="hidden-locked-desc">需集齊 12 枚主道館徽章解鎖（目前進度：${clearedMain} / ${totalMain}）。解鎖後將迎戰跨篇章終極試煉！</p>
@@ -553,6 +593,8 @@ function renderHiddenGymCard(clearedMain, totalMain) {
         </div>
       </div>
     `;
+    const sil = el.hiddenGymSlot.querySelector('#hidden-sil-slot');
+    if (sil) sil.appendChild(makeCanvasBox((c) => renderEnemyToCanvas(c, 'hidden_cross', 3, 3)));
     return;
   }
 
@@ -570,7 +612,7 @@ function renderHiddenGymCard(clearedMain, totalMain) {
         </div>
       </div>
       <div class="hidden-card-body">
-        <div class="hidden-boss-preview">${getEnemySprite('stage3', '傳說系', '隱藏冠軍・文言宗師')}</div>
+        <div class="hidden-boss-preview" id="hidden-boss-slot"></div>
         <div style="flex:1">
           <h3 class="gym-card-title">${escapeHtml(hiddenGym.title)}・隱藏冠軍：文言宗師</h3>
           <p class="picker-desc">${escapeHtml(hiddenGym.author)}・共 ${hiddenGym.totalQuestions} 題跨篇章綜合題（冠軍挑戰每關抽 5 題，共 15 題）</p>
@@ -586,10 +628,13 @@ function renderHiddenGymCard(clearedMain, totalMain) {
       </div>
     </article>
   `;
+  const bossSlot = el.hiddenGymSlot.querySelector('#hidden-boss-slot');
+  if (bossSlot) bossSlot.appendChild(makeCanvasBox((c) => renderEnemyToCanvas(c, 'hidden_cross', 3, 4)));
 }
 
 function showHiddenUnlockModal() {
-  el.unlockBossSprite.innerHTML = getEnemySprite('stage3', '傳說系', '隱藏冠軍・文言宗師');
+  el.unlockBossSprite.innerHTML = '';
+  el.unlockBossSprite.appendChild(makeCanvasBox((c) => renderEnemyToCanvas(c, 'hidden_cross', 3, 5)));
   el.modalHiddenUnlock.classList.remove('hidden');
   audio.playVictoryFanfare();
 }
@@ -632,13 +677,21 @@ function openSectionPicker(gym) {
   el.modalSectionPicker.classList.remove('hidden');
 }
 
-// ==================== 畫面 B：回合制戰鬥 ====================
+// ==================== 畫面 B：回合制戰鬥（39 隻像素圖＋屬性相剋＋粒子特效） ====================
 function startBattle(gym, mode = 'challenge', sectionLabel = null) {
   audio.playClick();
+  const unlockedEls = getUnlockedElements();
+  const initialEl = unlockedEls.includes(progress.activeElement)
+    ? progress.activeElement
+    : unlockedEls[0] || '儒家系';
+
   battle.gym = gym;
   battle.mode = mode;
   battle.sectionLabel = sectionLabel;
+  battle.activeElement = initialEl;
   battle.potions = mode === 'drill' ? 3 : 0;
+  battle.masteryStars = 0;
+  battle.stageEarlyKoAwarded = false;
   battle.runStages =
     mode === 'drill' ? buildDrillStages(gym, sectionLabel) : buildChallengeStages(gym);
   battle.stageIndex = 0;
@@ -655,10 +708,14 @@ function startBattle(gym, mode = 'challenge', sectionLabel = null) {
   battle.mistakes = [];
   battle.locked = false;
 
-  el.playerSpriteBox.innerHTML = getPlayerSprite();
+  el.battleArena.classList.toggle('arena-hidden', Boolean(gym.isHidden));
+  renderPlayerToCanvas(el.playerCanvas, 8);
+  renderCompanionToCanvas(el.companionCanvas, battle.activeElement);
+  el.elementPickerStrip.classList.add('hidden');
   el.modalExplanation.classList.add('hidden');
+
   showScreen('battle');
-  loadStageEnemy();
+  loadStageEnemy(false);
   renderCurrentQuestion();
 }
 
@@ -671,11 +728,12 @@ function getCurrentQuestion() {
   return stage.questions[battle.questionIndexInStage];
 }
 
-function loadStageEnemy() {
+function loadStageEnemy(playEvolutionAnim = false) {
   const stage = getCurrentStage();
   const enemy = stage.enemy;
   battle.enemyHp = 100;
   battle.stageCorrectCount = 0;
+  battle.stageEarlyKoAwarded = false;
 
   el.enemyName.textContent = enemy.name;
   el.enemyLevel.textContent = `LV.${enemy.level}`;
@@ -683,9 +741,18 @@ function loadStageEnemy() {
   el.enemyElement.setAttribute('data-el', enemy.element);
   el.stageIndicator.textContent = `第 ${battle.stageIndex + 1}/${battle.runStages.length} 關`;
 
-  el.enemySpriteBox.innerHTML = getEnemySprite(enemy.spriteId, enemy.element, enemy.name);
+  renderEnemyToCanvas(el.enemyCanvas, battle.gym.gymId, stage.stage);
+
+  el.enemySpriteBox.classList.remove('anim-enemy-faint', 'anim-evolve', 'boss-size', 'boss-aura', 'anim-glitch');
   el.enemySpriteBox.classList.toggle('boss-size', Boolean(stage.isBoss));
+  el.enemySpriteBox.classList.toggle('boss-aura', Boolean(stage.isBoss));
+  el.enemySpriteBox.classList.toggle('anim-glitch', Boolean(battle.gym.isHidden));
   el.enemySpriteBox.classList.add('enemy-idle');
+
+  if (playEvolutionAnim) {
+    audio.playEvolve();
+    triggerTempClass(el.enemySpriteBox, 'anim-evolve', 1220);
+  }
 
   updateHpBar(el.enemyHpBar, battle.enemyHp);
   updatePlayerStatusUI();
@@ -705,11 +772,63 @@ function updateHpBar(barEl, percent) {
   }
 }
 
+function updatePlayerElementUI() {
+  const stage = getCurrentStage();
+  if (!stage) return;
+
+  el.playerElementBadge.textContent = battle.activeElement;
+  el.playerElementBadge.setAttribute('data-el', battle.activeElement);
+  renderCompanionToCanvas(el.companionCanvas, battle.activeElement);
+
+  const eff = getTypeEffectiveness(battle.activeElement, stage.enemy.element, battle.combo);
+  el.elementMatchupPill.textContent = eff.shortBadge;
+  el.elementMatchupPill.classList.remove('matchup-super', 'matchup-weak');
+  if (eff.kind === 'super' || eff.kind === 'resonance') {
+    el.elementMatchupPill.classList.add('matchup-super');
+  } else if (eff.kind === 'weak') {
+    el.elementMatchupPill.classList.add('matchup-weak');
+  }
+}
+
+function renderElementPickerStrip() {
+  const unlockedEls = getUnlockedElements();
+  el.elementPickerStrip.innerHTML = unlockedEls
+    .map(
+      (elName) => `
+      <button
+        type="button"
+        class="el-pick-chip type-badge ${elName === battle.activeElement ? 'is-active' : ''}"
+        data-el="${escapeHtml(elName)}"
+        data-pick-el="${escapeHtml(elName)}"
+      >${escapeHtml(elName)}</button>
+    `
+    )
+    .join('');
+
+  el.elementPickerStrip.querySelectorAll('.el-pick-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      audio.playClick();
+      battle.activeElement = btn.dataset.pickEl;
+      progress.activeElement = battle.activeElement;
+      saveProgress();
+      el.elementPickerStrip.classList.add('hidden');
+      updatePlayerElementUI();
+    });
+  });
+}
+
 function updatePlayerStatusUI() {
   updateHpBar(el.playerHpBar, (battle.playerHp / battle.maxPlayerHp) * 100);
   el.playerHpText.textContent = `${battle.playerHp} / ${battle.maxPlayerHp}`;
   el.comboBadge.textContent = `COMBO ${battle.combo}`;
   el.questionProgress.textContent = `題目 ${Math.min(battle.globalQuestionIndex + 1, battle.totalQuestions)} / ${battle.totalQuestions}`;
+
+  el.masteryStarsChip.classList.toggle('hidden', battle.masteryStars === 0);
+  if (battle.masteryStars > 0) {
+    el.masteryStarsChip.textContent = `★ ${battle.masteryStars}`;
+  }
+
+  updatePlayerElementUI();
 
   const showHealBar = battle.mode === 'drill';
   el.healActionRow.classList.toggle('hidden', !showHealBar);
@@ -800,6 +919,7 @@ function handleOptionSelect(selectedIndex) {
   if (battle.locked) return;
   battle.locked = true;
   finishTypewriter();
+  el.elementPickerStrip.classList.add('hidden');
 
   const stage = getCurrentStage();
   const q = getCurrentQuestion();
@@ -817,15 +937,35 @@ function handleOptionSelect(selectedIndex) {
     battle.combo++;
     el.optionBtns[selectedIndex].classList.add('is-correct');
 
+    // 計算九大屬性相剋傷害（含平衡保護：答完本關全題必可擊破，1.5x 提前擊破獎勵精通星）
+    const eff = getTypeEffectiveness(battle.activeElement, stage.enemy.element, battle.combo);
     const totalStageQs = stage.questions.length;
-    const remaining = Math.max(0, totalStageQs - battle.stageCorrectCount);
-    battle.enemyHp = Math.round((remaining / totalStageQs) * 100);
+    const baseDamage = 100 / totalStageQs;
+    const rawDamage = Math.ceil(baseDamage * eff.multiplier);
+    const isLastQuestionOfStage = battle.questionIndexInStage >= totalStageQs - 1;
 
+    battle.enemyHp = Math.max(0, battle.enemyHp - rawDamage);
+    if (isLastQuestionOfStage && battle.stageCorrectCount >= totalStageQs) {
+      battle.enemyHp = 0;
+    }
+
+    let earnedStarNow = false;
+    if (battle.enemyHp === 0 && !isLastQuestionOfStage && !battle.stageEarlyKoAwarded) {
+      battle.stageEarlyKoAwarded = true;
+      battle.masteryStars++;
+      earnedStarNow = true;
+    }
+
+    // 播放 8-bit 音效＋Canvas 屬性粒子特效＋受擊動畫
     audio.playAttack();
     audio.playHit();
+    if (eff.kind === 'super' || eff.kind === 'resonance') {
+      audio.playSuperEffective();
+    }
+    playElementVfx(el.vfxCanvas, battle.activeElement);
     triggerTempClass(el.playerSpriteBox, 'anim-player-attack', 340);
     triggerTempClass(el.attackFlash, 'active', 380);
-    triggerTempClass(el.enemySpriteBox, 'anim-enemy-hit', 460);
+    triggerTempClass(el.enemySpriteBox, 'anim-enemy-hit', 480);
 
     updateHpBar(el.enemyHpBar, battle.enemyHp);
     updatePlayerStatusUI();
@@ -835,11 +975,21 @@ function handleOptionSelect(selectedIndex) {
       comboHealGained = healPlayer(25);
     }
 
-    if (comboHealGained > 0) {
-      el.correctComboNote.textContent = `COMBO x${battle.combo}・💚回血 +${comboHealGained} HP!`;
-    } else {
-      el.correctComboNote.textContent = battle.combo >= 2 ? `COMBO x${battle.combo}!` : '命中弱點！';
+    // 顯示屬性相剋回饋標題
+    el.feedbackSuperLabel.textContent = eff.label;
+    el.feedbackSuperLabel.classList.remove('is-super', 'is-weak');
+    if (eff.kind === 'super' || eff.kind === 'resonance') {
+      el.feedbackSuperLabel.classList.add('is-super');
+    } else if (eff.kind === 'weak') {
+      el.feedbackSuperLabel.classList.add('is-weak');
     }
+
+    const notes = [];
+    if (battle.combo >= 2) notes.push(`COMBO x${battle.combo}`);
+    if (earnedStarNow) notes.push('★提前擊破 +1 精通星');
+    if (comboHealGained > 0) notes.push(`💚回血 +${comboHealGained}HP`);
+    el.correctComboNote.textContent = notes.join('・') || `${battle.activeElement}出招`;
+
     el.correctExplanation.textContent = expText;
     el.optionsGrid.classList.add('hidden');
     el.correctFeedbackPanel.classList.remove('hidden');
@@ -897,14 +1047,20 @@ function advanceBattle() {
   battle.questionIndexInStage = 0;
 
   if (battle.stageIndex < battle.runStages.length) {
-    audio.playStageClear();
-    if (battle.mode === 'drill' && battle.playerHp < battle.maxPlayerHp) {
-      healPlayer(25);
-    }
-    loadStageEnemy();
-    renderCurrentQuestion();
+    // 播放敵方擊敗淡出動畫 → 進化切換至下一階段文靈
+    el.btnCorrectContinue.disabled = true;
+    el.enemySpriteBox.classList.add('anim-enemy-faint');
+    setTimeout(() => {
+      el.btnCorrectContinue.disabled = false;
+      if (battle.mode === 'drill' && battle.playerHp < battle.maxPlayerHp) {
+        healPlayer(25);
+      }
+      loadStageEnemy(true);
+      renderCurrentQuestion();
+    }, 460);
   } else {
-    enterCaptureScreen();
+    el.enemySpriteBox.classList.add('anim-enemy-faint');
+    setTimeout(() => enterCaptureScreen(), 460);
   }
 }
 
@@ -962,13 +1118,13 @@ function enterCaptureScreen() {
   }
 
   el.captureTitle.textContent = `擊敗 ${bossStage.enemy.name}！`;
-  el.captureTargetSprite.innerHTML = getEnemySprite('stage3', gym.element, bossStage.enemy.name);
+  renderEnemyToCanvas(el.captureBossCanvas, gym.gymId, 3, 5);
   el.captureTargetSprite.classList.remove('absorbed');
   el.captureBallWrap.innerHTML = getSpiritBallSprite();
   el.captureBallWrap.className = 'capture-ball-wrap hidden';
   el.captureStars.classList.add('hidden');
   el.captureMessage.textContent =
-    `「${bossStage.enemy.name}」已被削弱！點擊下方按鈕投擲「文靈球」收服它，並領取「${gym.badgeName}」！`;
+    `「${bossStage.enemy.name}」已被削弱！點擊下方按鈕投擲「文靈球」收服它，並解鎖「${gym.element}」出戰屬性！`;
 
   el.btnThrowBall.disabled = false;
   el.btnThrowBall.classList.remove('hidden');
@@ -976,7 +1132,8 @@ function enterCaptureScreen() {
 
   el.awardBadgeSprite.innerHTML = getBadgeSprite(gym.element, gym.badgeName);
   el.awardBadgeName.textContent = gym.badgeName;
-  el.awardAccuracySummary.textContent = `《${gym.title}》答對 ${battle.correctCount} / ${battle.totalQuestions} 題（答對率 ${accuracy}%）`;
+  const starNote = battle.masteryStars > 0 ? `・精通星 ★×${battle.masteryStars}` : '';
+  el.awardAccuracySummary.textContent = `《${gym.title}》答對 ${battle.correctCount} / ${battle.totalQuestions} 題（${accuracy}%${starNote}）`;
 
   showScreen('capture');
 }
@@ -999,7 +1156,7 @@ function handleThrowSpiritBall() {
     el.captureBallWrap.classList.remove('shaking');
     el.captureBallWrap.classList.add('caught');
     el.captureStars.classList.remove('hidden');
-    el.captureMessage.textContent = `太好了！成功收服《${gym.title}》守護文靈，並點亮「${gym.badgeName}」！`;
+    el.captureMessage.textContent = `太好了！成功收服《${gym.title}》3 隻進化文靈，並解鎖「${gym.element}」屬性之力！`;
 
     const wasHiddenUnlocked = isHiddenGymUnlocked();
     if (!progress.clearedGyms.includes(gym.gymId)) {
@@ -1015,64 +1172,112 @@ function handleThrowSpiritBall() {
   }, 1700);
 }
 
-// ==================== 畫面 D：全十三道館文靈圖鑑 ====================
+// ==================== 畫面 D：全 39 隻文靈像素圖鑑＋老師預覽模式 ====================
+function renderTeacherVfxLab() {
+  el.teacherVfxLab.classList.toggle('hidden', !teacherPreviewMode);
+  if (!teacherPreviewMode) return;
+
+  el.teacherVfxButtons.innerHTML = ELEMENT_LIST.map(
+    (elName) => `
+      <button type="button" class="el-pick-chip type-badge" data-el="${escapeHtml(elName)}" data-vfx-el="${escapeHtml(elName)}">
+        ✨ ${escapeHtml(elName)}
+      </button>
+    `
+  ).join('');
+
+  el.teacherVfxButtons.querySelectorAll('[data-vfx-el]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const elName = btn.dataset.vfxEl;
+      audio.playAttack();
+      audio.playSuperEffective();
+      el.teacherVfxLabel.textContent = `正在播放：${elName} 8-bit 粒子招式特效`;
+      playElementVfx(el.pokedexVfxCanvas, elName, {
+        targetX: 280,
+        targetY: 75,
+        originX: 80,
+        originY: 120
+      });
+    });
+  });
+}
+
 function renderPokedex() {
-  const unlockedCount = allGyms.filter((g) => progress.clearedGyms.includes(g.gymId)).length;
-  el.pokedexCountPill.textContent = `已收服 ${unlockedCount} / ${allGyms.length}`;
+  const caughtGymsCount = allGyms.filter((g) => progress.clearedGyms.includes(g.gymId)).length;
+  const caughtSpirits = teacherPreviewMode ? allGyms.length * 3 : caughtGymsCount * 3;
+  el.pokedexCountPill.textContent = teacherPreviewMode
+    ? `預覽模式 39 / 39`
+    : `已收服 ${caughtSpirits} / ${allGyms.length * 3}`;
 
-  el.pokedexList.innerHTML = allGyms
-    .map((gym, idx) => {
-      const unlocked = progress.clearedGyms.includes(gym.gymId);
-      const dexNo = `No.${String(idx + 1).padStart(3, '0')}`;
-      const bestAcc = progress.bestAccuracyByGym[gym.gymId];
+  renderTeacherVfxLab();
 
-      if (!unlocked) {
-        const displayTitle = gym.isHidden && !isHiddenGymUnlocked() ? '？？？神秘隱藏道館' : gym.title;
-        return `
-          <article class="dex-gym-card locked pixel-box-sm">
-            <div class="dex-card-head">
-              <div>
-                <span class="pokedex-id pixel-num">${dexNo}</span>
-                <h3 class="dex-card-title">${escapeHtml(displayTitle)}</h3>
-              </div>
-              <span class="stage-chip">尚未收服</span>
-            </div>
-            <p class="dex-sections-line">通關本道館並投擲文靈球後，即可解鎖三階段進化圖鑑與詳細資料。</p>
-          </article>
-        `;
+  el.pokedexList.innerHTML = '';
+
+  allGyms.forEach((gym, idx) => {
+    const unlocked = teacherPreviewMode || progress.clearedGyms.includes(gym.gymId);
+    const dexNo = `No.${String(idx + 1).padStart(3, '0')}`;
+    const bestAcc = progress.bestAccuracyByGym[gym.gymId];
+
+    const card = document.createElement('article');
+    card.className = `dex-gym-card pixel-box ${unlocked ? '' : 'locked'}`;
+    card.dataset.dexGym = gym.gymId;
+
+    const displayTitle =
+      !unlocked && gym.isHidden && !isHiddenGymUnlocked()
+        ? '？？？神秘隱藏道館'
+        : `${gym.title}（${gym.author}）`;
+
+    const secSummary = gym.sections.map((s) => `${s.name}（${s.count} 題）`).join('・');
+
+    card.innerHTML = `
+      <div class="dex-card-head">
+        <div>
+          <span class="pokedex-id pixel-num">${dexNo}・${getUnitLabel(gym.unit)}</span>
+          <h3 class="dex-card-title">${escapeHtml(displayTitle)}</h3>
+        </div>
+        <div class="gym-card-meta">
+          <span class="type-badge" data-el="${escapeHtml(gym.element)}">${escapeHtml(gym.element)}</span>
+          <span class="${unlocked ? 'gym-acc-pill has-score' : 'stage-chip'}">${
+            unlocked ? (typeof bestAcc === 'number' ? `最高 ${bestAcc}%` : teacherPreviewMode ? '預覽中' : '已收服') : '剪影未解鎖'
+          }</span>
+        </div>
+      </div>
+      <div class="pokedex-evo-row"></div>
+      <p class="dex-sections-line">${
+        unlocked
+          ? `<strong>徽章：</strong>${escapeHtml(gym.badgeName)} ｜ <strong>分節（共 ${gym.totalQuestions} 題）：</strong>${escapeHtml(secSummary)}`
+          : '通關本道館並投擲文靈球後，即可點亮全部 3 階段彩色像素圖鑑。'
+      }</p>
+    `;
+
+    const evoRow = card.querySelector('.pokedex-evo-row');
+    gym.stages.forEach((st, sIdx) => {
+      if (sIdx > 0) {
+        const arrow = document.createElement('span');
+        arrow.className = 'evo-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '▶';
+        evoRow.appendChild(arrow);
       }
 
-      const secSummary = gym.sections.map((s) => `${s.name}（${s.count} 題）`).join('・');
-      return `
-        <article class="dex-gym-card pixel-box">
-          <div class="dex-card-head">
-            <div>
-              <span class="pokedex-id pixel-num">${dexNo}・${getUnitLabel(gym.unit)}</span>
-              <h3 class="dex-card-title">${escapeHtml(gym.title)}（${escapeHtml(gym.author)}）</h3>
-            </div>
-            <div class="gym-card-meta">
-              <span class="type-badge" data-el="${escapeHtml(gym.element)}">${escapeHtml(gym.element)}</span>
-              <span class="gym-acc-pill has-score">${typeof bestAcc === 'number' ? `最高 ${bestAcc}%` : '已通關'}</span>
-            </div>
-          </div>
-          <div class="pokedex-evo-row">
-            ${gym.stages
-              .map(
-                (st, sIdx) => `
-                ${sIdx > 0 ? '<span class="evo-arrow" aria-hidden="true">▶</span>' : ''}
-                <div class="evo-item">
-                  <div class="evo-sprite">${getEnemySprite(st.enemy.spriteId, gym.element, st.enemy.name)}</div>
-                  <span>Lv.${st.enemy.level} ${escapeHtml(st.enemy.name)}</span>
-                </div>
-              `
-              )
-              .join('')}
-          </div>
-          <p class="dex-sections-line"><strong>徽章：</strong>${escapeHtml(gym.badgeName)} ｜ <strong>題庫分節（共 ${gym.totalQuestions} 題）：</strong>${escapeHtml(secSummary)}</p>
-        </article>
-      `;
-    })
-    .join('');
+      const item = document.createElement('div');
+      item.className = 'evo-item';
+
+      const canvas = document.createElement('canvas');
+      canvas.className = `dex-evo-canvas ${st.stage === 3 ? 'is-boss' : ''} ${unlocked ? '' : 'dex-canvas-locked'}`;
+      canvas.dataset.spriteGym = gym.gymId;
+      canvas.dataset.spriteStage = String(st.stage);
+      renderEnemyToCanvas(canvas, gym.gymId, st.stage, st.stage === 3 ? 4 : 5);
+
+      const label = document.createElement('span');
+      label.textContent = unlocked ? `Lv.${st.enemy.level} ${st.enemy.name}` : `Lv.${st.enemy.level} ？？？`;
+
+      item.appendChild(canvas);
+      item.appendChild(label);
+      evoRow.appendChild(item);
+    });
+
+    el.pokedexList.appendChild(card);
+  });
 }
 
 // ==================== 畫面 E：眼前一黑與錯題回顧 ====================
@@ -1181,13 +1386,44 @@ function bindEvents() {
     showScreen('home');
   });
 
-  // 大地圖及隱藏道館點擊委派
   el.gymMapGrid.addEventListener('click', handleMapClick);
   el.hiddenGymSlot.addEventListener('click', handleMapClick);
 
   el.btnOpenPokedex.addEventListener('click', () => {
     audio.playClick();
     showScreen('pokedex');
+  });
+
+  // 圖鑑標題連點 5 下開啟「老師預覽模式」
+  el.pokedexSecretTitle.addEventListener('click', () => {
+    secretTapCount++;
+    clearTimeout(secretTapTimer);
+    secretTapTimer = setTimeout(() => {
+      secretTapCount = 0;
+    }, 2500);
+
+    if (secretTapCount >= 5) {
+      secretTapCount = 0;
+      teacherPreviewMode = !teacherPreviewMode;
+      audio.playStageClear();
+      renderPokedex();
+    }
+  });
+
+  el.btnExitTeacher.addEventListener('click', () => {
+    audio.playClick();
+    teacherPreviewMode = false;
+    renderPokedex();
+  });
+
+  // 戰鬥中切換出戰屬性
+  el.btnSwitchElement.addEventListener('click', () => {
+    audio.playClick();
+    const willOpen = el.elementPickerStrip.classList.contains('hidden');
+    if (willOpen) {
+      renderElementPickerStrip();
+    }
+    el.elementPickerStrip.classList.toggle('hidden');
   });
 
   el.btnOpenLastReport.addEventListener('click', () => {
@@ -1217,7 +1453,6 @@ function bindEvents() {
     renderHome();
   });
 
-  // 分節選擇器彈窗關閉
   el.btnPickerClose.addEventListener('click', () => {
     audio.playClick();
     el.modalSectionPicker.classList.add('hidden');
@@ -1228,14 +1463,12 @@ function bindEvents() {
     }
   });
 
-  // 隱藏道館解鎖彈窗關閉並捲動至隱藏道館
   el.btnUnlockOk.addEventListener('click', () => {
     audio.playClick();
     el.modalHiddenUnlock.classList.add('hidden');
     el.hiddenGymSlot.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
-  // 戰鬥互動
   el.dialogBox.addEventListener('click', () => {
     if (typewriterTimer) {
       finishTypewriter();
@@ -1258,7 +1491,6 @@ function bindEvents() {
   el.btnThrowBall.addEventListener('click', handleThrowSpiritBall);
   el.btnUsePotion.addEventListener('click', handleUsePotion);
 
-  // 敗北／收服／報告畫面導航
   el.btnRetryGym.addEventListener('click', () => {
     if (battle.gym) {
       startBattle(battle.gym, battle.mode, battle.sectionLabel);

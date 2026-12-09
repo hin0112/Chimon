@@ -123,6 +123,22 @@ class RetroAudioEngine {
     });
   }
 
+  // 屬性相剋 1.5x 額外爆擊音效
+  playSuperEffective() {
+    const notes = [880, 1174.66, 1567.98];
+    notes.forEach((n, idx) => {
+      this._playTone({ freq: n, duration: 0.08, type: 'square', volume: 0.085, delay: 0.08 + idx * 0.055 });
+    });
+  }
+
+  // 文靈進化閃爍音效（1.2 秒上行交替音）
+  playEvolve() {
+    const seq = [392, 493.88, 440, 587.33, 523.25, 659.25, 783.99, 1046.5];
+    seq.forEach((f, idx) => {
+      this._playTone({ freq: f, duration: 0.1, type: 'square', volume: 0.065, delay: idx * 0.12 });
+    });
+  }
+
   // 投擲文靈球搖晃聲
   playBallShake(delay = 0) {
     this._playTone({ freq: 340, endFreq: 460, duration: 0.09, type: 'triangle', volume: 0.09, delay });

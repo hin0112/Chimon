@@ -1942,6 +1942,309 @@ body {
   color: var(--ink-soft);
 }
 
+/* ==================== 39 隻像素文靈 Canvas、屬性切換與特效動畫 ==================== */
+.pixel-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.vfx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 8;
+  image-rendering: pixelated;
+}
+
+.battle-arena .sprite-holder {
+  width: 128px;
+  height: 128px;
+}
+
+.battle-arena .sprite-holder.boss-size {
+  width: 168px;
+  height: 168px;
+}
+
+.battle-arena .sprite-holder.boss-aura {
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.7));
+  animation: bossAuraPulse 1.8s steps(2, end) infinite;
+}
+
+.player-with-companion {
+  position: relative;
+}
+
+.companion-canvas {
+  position: absolute;
+  right: -20px;
+  bottom: 0;
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+  animation: pixelBob 1.1s steps(2, end) infinite;
+}
+
+/* 隱藏道館專屬：紫金星塵背景＋像素故障閃爍 */
+.battle-arena.arena-hidden {
+  background:
+    radial-gradient(circle at 20% 25%, rgba(250, 204, 21, 0.25) 0 2px, transparent 3px),
+    radial-gradient(circle at 75% 20%, rgba(196, 181, 253, 0.35) 0 2px, transparent 3px),
+    radial-gradient(circle at 45% 60%, rgba(250, 204, 21, 0.2) 0 2px, transparent 3px),
+    radial-gradient(circle at 85% 75%, rgba(167, 139, 250, 0.3) 0 2px, transparent 3px),
+    linear-gradient(180deg, #1e1035 0%, #311b5e 66%, #241347 66%, #180c30 100%);
+}
+
+.battle-arena.arena-hidden .battle-platform {
+  background: #4c1d95;
+  border-color: #f59e0b;
+}
+
+.anim-glitch {
+  animation: pixelGlitch 2.6s steps(2, end) infinite;
+}
+
+/* 像素步進式待機、進化、受擊、擊敗動畫 */
+.enemy-idle {
+  animation: pixelBob 1s steps(2, end) infinite;
+}
+
+.anim-evolve {
+  animation: evolveFlash 1.2s steps(2, end);
+}
+
+.anim-enemy-hit {
+  animation: hitRedWhite 0.48s steps(2, end);
+}
+
+.anim-enemy-faint {
+  animation: faintDrop 0.55s ease-in forwards;
+}
+
+@keyframes pixelBob {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes bossAuraPulse {
+  0%, 100% {
+    transform: translateY(0);
+    filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.65));
+  }
+  50% {
+    transform: translateY(-4px);
+    filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.95));
+  }
+}
+
+@keyframes evolveFlash {
+  0% { filter: brightness(1); transform: scale(1); }
+  15% { filter: brightness(10) contrast(0); transform: scale(1.06); }
+  30% { filter: brightness(1); transform: scale(0.95); }
+  45% { filter: brightness(10) contrast(0); transform: scale(1.1); }
+  60% { filter: brightness(1); transform: scale(0.96); }
+  75% { filter: brightness(10) contrast(0); transform: scale(1.14); }
+  90% { filter: brightness(2.5); transform: scale(1.04); }
+  100% { filter: brightness(1); transform: scale(1); }
+}
+
+@keyframes hitRedWhite {
+  0%, 100% { filter: none; transform: translateX(0); }
+  16% { filter: brightness(6) sepia(1) hue-rotate(-50deg) saturate(5); transform: translateX(7px); }
+  33% { filter: brightness(8); transform: translateX(-7px); }
+  50% { filter: brightness(6) sepia(1) hue-rotate(-50deg) saturate(5); transform: translateX(6px); }
+  66% { filter: brightness(8); transform: translateX(-6px); }
+  83% { filter: brightness(6) sepia(1) hue-rotate(-50deg) saturate(5); transform: translateX(3px); }
+}
+
+@keyframes faintDrop {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(36px); }
+}
+
+@keyframes pixelGlitch {
+  0%, 88%, 100% { transform: translate(0, 0); filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.7)); }
+  90% { transform: translate(-3px, 1px); filter: drop-shadow(3px 0 0 #facc15) drop-shadow(-3px 0 0 #38bdf8); }
+  94% { transform: translate(3px, -1px); filter: drop-shadow(-2px 0 0 #a855f7) drop-shadow(2px 0 0 #facc15); }
+}
+
+/* 玩家出戰屬性切換與相剋提示 */
+.player-el-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 5px;
+}
+
+.el-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f1f5f9;
+  border: 2px solid var(--ink);
+  padding: 2px 5px;
+  cursor: pointer;
+  font-family: var(--font-pixel-zh);
+  font-size: 0.7rem;
+  color: var(--ink);
+}
+
+.el-switch-btn:hover {
+  background: #dbeafe;
+}
+
+.el-switch-arrow {
+  font-weight: 700;
+}
+
+.matchup-pill {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 5px;
+  border: 2px solid var(--border-inner);
+  background: #f1f5f9;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.matchup-pill.matchup-super {
+  background: #fef08a;
+  color: #854d0e;
+  border-color: #d97706;
+}
+
+.matchup-pill.matchup-weak {
+  background: #e2e8f0;
+  color: #475569;
+  border-color: #94a3b8;
+}
+
+.mastery-chip {
+  font-family: var(--font-pixel-en);
+  font-size: 0.7rem;
+  background: #fef08a;
+  color: #92400e;
+  border: 2px solid #d97706;
+  padding: 1px 5px;
+}
+
+.element-picker-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+  padding: 5px;
+  background: #f8fafc;
+  border: 2px dashed var(--border-inner);
+}
+
+.el-pick-chip {
+  font-family: var(--font-pixel-zh);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #ffffff;
+  border: 2px solid var(--ink);
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.el-pick-chip.is-active {
+  box-shadow: 0 0 0 2px #facc15;
+}
+
+.feedback-super.is-super {
+  color: #b45309;
+  text-shadow: 1px 1px 0 #fef08a;
+}
+
+.feedback-super.is-weak {
+  color: #64748b;
+}
+
+/* 圖鑑 39 隻文靈與老師預覽測試台 */
+#pokedex-secret-title {
+  cursor: pointer;
+  user-select: none;
+}
+
+.dex-canvas-locked {
+  filter: brightness(0);
+  opacity: 0.82;
+}
+
+.dex-evo-canvas {
+  width: 72px;
+  height: 72px;
+  image-rendering: pixelated;
+}
+
+.dex-evo-canvas.is-boss {
+  width: 84px;
+  height: 84px;
+}
+
+.teacher-vfx-lab {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fefce8;
+  border-color: #b45309;
+}
+
+.teacher-lab-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.teacher-badge {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.teacher-vfx-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.teacher-vfx-stage {
+  position: relative;
+  height: 150px;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  border: 3px solid var(--ink);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.pokedex-vfx-canvas {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+.teacher-vfx-label {
+  position: absolute;
+  bottom: 6px;
+  left: 10px;
+  font-size: 0.78rem;
+  color: #e2e8f0;
+  pointer-events: none;
+}
+
 @media (max-width: 540px) {
   .hero-top-row {
     flex-direction: column;
@@ -1970,6 +2273,34 @@ body {
     flex-direction: column;
     text-align: center;
   }
+
+  /* 手機直屏（375x667）確保 24x24 BOSS 像素圖不遮擋下方 2x2 招式按鈕 */
+  .battle-arena .sprite-holder {
+    width: 76px;
+    height: 76px;
+  }
+
+  .battle-arena .sprite-holder.boss-size {
+    width: 96px;
+    height: 96px;
+  }
+
+  .companion-canvas {
+    width: 34px;
+    height: 34px;
+    right: -12px;
+  }
+
+  .dex-evo-canvas {
+    width: 56px;
+    height: 56px;
+  }
+
+  .dex-evo-canvas.is-boss {
+    width: 64px;
+    height: 64px;
+  }
 }
+
 
 
