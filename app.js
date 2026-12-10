@@ -21,7 +21,7 @@ import {
   hasStudentProfile,
   fetchLeaderboard,
   syncScoreToLeaderboard
-} from './sync.js?v=10';
+} from './sync.js?v=12';
 
 const PROGRESS_STORAGE_KEY = 'chinesemon_progress_v2';
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
@@ -1329,13 +1329,27 @@ function getLocalPlayerRecord() {
 async function triggerAutoSyncAfterClear(gym) {
   const profile = loadStudentProfile();
   const gymAccuracy = Math.round((battle.correctCount / Math.max(1, battle.totalQuestions)) * 100);
+  const clearedCount = countClearedMainGyms();
+  const hiddenCleared = Boolean(hiddenGym && progress.clearedGyms.includes(hiddenGym.gymId));
+  const avgAcc = getAverageBestAccuracy();
+  const gymStatus = allGyms.map((g) => progress.clearedGyms.includes(g.gymId));
+  const gymAccs = allGyms.map((g) => {
+    const val = progress.bestAccuracyByGym[g.gymId];
+    return typeof val === 'number' ? val : 0;
+  });
+
   const payload = {
     className: profile.className || '未填班別',
+    classNo: String(profile.studentNo || '00').padStart(2, '0'),
     studentNo: profile.studentNo || '--',
     name: profile.name || '文言訓練家',
-    badges: countClearedMainGyms(),
-    hiddenCleared: Boolean(hiddenGym && progress.clearedGyms.includes(hiddenGym.gymId)),
-    avgAccuracy: getAverageBestAccuracy(),
+    clearedCount,
+    badges: clearedCount,
+    hiddenCleared,
+    avgAcc,
+    avgAccuracy: avgAcc,
+    gymStatus,
+    gymAccs,
     gymId: gym.gymId,
     gymTitle: gym.title,
     gymAccuracy

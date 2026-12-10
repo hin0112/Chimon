@@ -39,18 +39,22 @@ export function hasStudentProfile(profile = loadStudentProfile()) {
 }
 
 function normalizeRow(item) {
-  const badgesNum = Number(item.badges ?? item.badgeCount ?? item.mainBadges ?? 0);
-  const accNum = Number(item.avgAccuracy ?? item.accuracy ?? item.bestAccuracy ?? 0);
+  const badgesNum = Number(
+    item.clearedCount ?? item.badges ?? item.badgeCount ?? item.mainBadges ?? 0
+  );
+  const accNum = Number(
+    item.avgAcc ?? item.avgAccuracy ?? item.accuracy ?? item.bestAccuracy ?? 0
+  );
   const hiddenCleared = Boolean(
-    item.hiddenCleared ??
-      item.clearedHidden ??
-      item.hasCrown ??
-      item.championCleared ??
-      false
+    item.hiddenCleared === true ||
+      item.hiddenCleared === '已通關' ||
+      item.clearedHidden ||
+      item.hasCrown ||
+      item.championCleared
   );
   return {
     className: String(item.className ?? item.class ?? '').trim().toUpperCase(),
-    studentNo: String(item.studentNo ?? item.no ?? item.seatNo ?? '').trim(),
+    studentNo: String(item.classNo ?? item.studentNo ?? item.no ?? item.seatNo ?? '').trim(),
     name: String(item.name ?? item.studentName ?? '匿名訓練家').trim(),
     badges: Number.isFinite(badgesNum) ? badgesNum : 0,
     hiddenCleared,
