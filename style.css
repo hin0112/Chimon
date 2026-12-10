@@ -2727,7 +2727,7 @@ body {
   color: #78350f;
 }
 
-/* ==================== 全班排行榜（榮譽榜）與同步提示 ==================== */
+/* ==================== 榮譽榜與同步提示 ==================== */
 .pixel-btn-gold {
   background: #ca8a04;
   color: #ffffff;
@@ -2887,18 +2887,19 @@ body {
 
 .lb-list-head {
   display: grid;
-  grid-template-columns: 54px 1fr 76px 56px;
-  gap: 6px;
+  grid-template-columns: 50px 1fr 68px 66px 54px;
+  gap: 5px;
   padding: 6px 8px;
   background: var(--ink);
   color: #fef08a;
-  font-size: 0.76rem;
+  font-size: 0.74rem;
   font-weight: 700;
   align-items: center;
 }
 
 .lb-list-head span:nth-child(3),
-.lb-list-head span:nth-child(4) {
+.lb-list-head span:nth-child(4),
+.lb-list-head span:nth-child(5) {
   text-align: right;
 }
 
@@ -2912,8 +2913,8 @@ body {
 
 .lb-row {
   display: grid;
-  grid-template-columns: 54px 1fr 76px 56px;
-  gap: 6px;
+  grid-template-columns: 50px 1fr 68px 66px 54px;
+  gap: 5px;
   padding: 8px 8px;
   border-bottom: 2px solid #e2e8f0;
   align-items: center;
@@ -2980,6 +2981,15 @@ body {
   white-space: nowrap;
 }
 
+.lb-correct-cell {
+  text-align: right;
+  font-family: var(--font-pixel-en);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #b45309;
+  white-space: nowrap;
+}
+
 .lb-acc-cell {
   text-align: right;
   font-family: var(--font-pixel-en);
@@ -3003,10 +3013,16 @@ body {
 
   .lb-list-head,
   .lb-row {
-    grid-template-columns: 44px 1fr 66px 48px;
-    gap: 4px;
-    padding: 7px 6px;
-    font-size: 0.78rem;
+    grid-template-columns: 38px 1fr 54px 52px 44px;
+    gap: 3px;
+    padding: 7px 5px;
+    font-size: 0.74rem;
+  }
+
+  .lb-badges-cell,
+  .lb-correct-cell,
+  .lb-acc-cell {
+    font-size: 0.68rem;
   }
 
   .lb-trophy-svg {

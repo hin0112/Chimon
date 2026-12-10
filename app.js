@@ -21,7 +21,7 @@ import {
   hasStudentProfile,
   fetchLeaderboard,
   syncScoreToLeaderboard
-} from './sync.js?v=12';
+} from './sync.js?v=13';
 
 const PROGRESS_STORAGE_KEY = 'chinesemon_progress_v2';
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
@@ -256,7 +256,7 @@ const el = {
   unlockBossSprite: document.getElementById('unlock-boss-sprite'),
   btnUnlockOk: document.getElementById('btn-unlock-ok'),
 
-  // 彈窗 4：全班排行榜（榮譽榜）
+  // 彈窗 4：榮譽榜
   modalLeaderboard: document.getElementById('modal-leaderboard'),
   btnLbClose: document.getElementById('btn-lb-close'),
   lbProfileText: document.getElementById('lb-profile-text'),
@@ -445,6 +445,7 @@ function defaultProgress() {
     clearedGyms: [],
     bestAccuracyByGym: {},
     seenQuestionIds: {},
+    totalCorrect: 0,
     activeElement: '儒家系',
     hiddenUnlockedNotified: false,
     lastFullDrillReport: null
@@ -466,6 +467,7 @@ function loadProgress() {
         parsed.seenQuestionIds && typeof parsed.seenQuestionIds === 'object'
           ? parsed.seenQuestionIds
           : {},
+      totalCorrect: typeof parsed.totalCorrect === 'number' ? parsed.totalCorrect : 0,
       activeElement: parsed.activeElement || '儒家系',
       hiddenUnlockedNotified: Boolean(parsed.hiddenUnlockedNotified),
       lastFullDrillReport: parsed.lastFullDrillReport || null
@@ -1066,6 +1068,8 @@ function handleOptionSelect(selectedIndex) {
     battle.correctCount++;
     battle.stageCorrectCount++;
     battle.combo++;
+    progress.totalCorrect = (progress.totalCorrect || 0) + 1;
+    saveProgress();
     el.optionBtns[selectedIndex].classList.add('is-correct');
 
     // 計算九大屬性相剋傷害（含平衡保護：答完本關全題必可擊破，1.5x 提前擊破獎勵精通星）
@@ -1302,7 +1306,7 @@ function handleThrowSpiritBall() {
     audio.playVictoryFanfare();
     el.badgeAwardPanel.classList.remove('hidden');
 
-    // 通關後自動同步戰績至全班排行榜
+    // 通關後自動同步戰績至榮譽榜
     triggerAutoSyncAfterClear(gym);
   }, 1700);
 }
@@ -1320,6 +1324,7 @@ function getLocalPlayerRecord() {
     studentNo: profile.studentNo || '--',
     name: profile.name || '文言訓練家',
     badges: countClearedMainGyms(),
+    totalCorrect: progress.totalCorrect || 0,
     hiddenCleared: Boolean(hiddenGym && progress.clearedGyms.includes(hiddenGym.gymId)),
     avgAccuracy: getAverageBestAccuracy(),
     isLocalFallback: true
@@ -1345,6 +1350,7 @@ async function triggerAutoSyncAfterClear(gym) {
     name: profile.name || '文言訓練家',
     clearedCount,
     badges: clearedCount,
+    totalCorrect: progress.totalCorrect || 0,
     hiddenCleared,
     avgAcc,
     avgAccuracy: avgAcc,
@@ -1356,11 +1362,11 @@ async function triggerAutoSyncAfterClear(gym) {
   };
 
   el.captureSyncBox.classList.remove('hidden');
-  el.captureSyncMsg.textContent = '⏳ 正在同步戰績至全班排行榜…';
+  el.captureSyncMsg.textContent = '⏳ 正在同步戰績至榮譽榜…';
 
   const res = await syncScoreToLeaderboard(payload);
   if (res.ok && res.synced) {
-    el.captureSyncMsg.textContent = '🏆 戰績已同步至全班排行榜！';
+    el.captureSyncMsg.textContent = '🏆 戰績已同步至榮譽榜！';
   } else if (res.reason === 'NO_API_URL') {
     el.captureSyncMsg.textContent = '📋 本機戰績已更新！（於 sync.js 填入 API_URL 即可同步雲端榜單）';
   } else {
@@ -1368,7 +1374,7 @@ async function triggerAutoSyncAfterClear(gym) {
   }
 }
 
-// ==================== 彈窗 4：全班排行榜（榮譽榜） ====================
+// ==================== 彈窗 4：榮譽榜 ====================
 let leaderboardScope = 'all'; // 'all' | 'class'
 
 function getPixelTrophySvg(rank) {
@@ -1452,6 +1458,7 @@ function renderLeaderboardRows(rows) {
             <span class="lb-student-meta">${escapeHtml(clsNo || '本機紀錄')}</span>
           </div>
           <div class="lb-badges-cell">${row.badges}/${totalMain}${crown}</div>
+          <div class="lb-correct-cell">${row.totalCorrect || 0}題</div>
           <div class="lb-acc-cell">${row.avgAccuracy}%</div>
         </li>
       `;

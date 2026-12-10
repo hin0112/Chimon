@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=11" />
+  <link rel="stylesheet" href="./style.css?v=13" />
 </head>
 <body>
   <div class="console-shell">
@@ -209,7 +209,7 @@
 
           <div class="home-toolbar">
             <button id="btn-open-leaderboard" class="pixel-btn pixel-btn-gold" type="button">
-              🏆 全班排行榜（榮譽榜）
+              🏆 榮譽榜
             </button>
             <button id="btn-open-pokedex" class="pixel-btn pixel-btn-secondary" type="button">
               📖 文靈圖鑑
@@ -383,7 +383,7 @@
               </div>
             </div>
             <div id="capture-sync-box" class="capture-sync-box hidden">
-              <span id="capture-sync-msg" class="capture-sync-msg">🏆 戰績已同步至全班排行榜！</span>
+              <span id="capture-sync-msg" class="capture-sync-msg">🏆 戰績已同步至榮譽榜！</span>
               <button id="btn-capture-leaderboard" class="pixel-btn pixel-btn-gold" type="button">
                 🏆 查看最新排名
               </button>
@@ -534,11 +534,11 @@
         <button id="btn-unlock-ok" class="pixel-btn pixel-btn-accent" type="button">★ 前往隱藏冠軍道館！</button>
       </div>
     </div>
-    <!-- ==================== 彈窗 4：全班排行榜（榮譽榜） ==================== -->
+    <!-- ==================== 彈窗 4：榮譽榜 ==================== -->
     <div id="modal-leaderboard" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="lb-modal-title">
       <div class="modal-card lb-modal-card pixel-box">
         <div class="modal-header">
-          <h3 id="lb-modal-title" class="picker-title">🏆 全班排行榜（榮譽榜）</h3>
+          <h3 id="lb-modal-title" class="picker-title">🏆 榮譽榜</h3>
           <button id="btn-lb-close" class="pixel-mini-btn" type="button" aria-label="關閉排行榜">✕</button>
         </div>
 
@@ -586,6 +586,7 @@
             <span>名次</span>
             <span>班別／姓名</span>
             <span>徽章</span>
+            <span>答對題數</span>
             <span>答對率</span>
           </div>
           <ul id="lb-list" class="lb-list" aria-label="榮譽榜名單"></ul>
@@ -594,6 +595,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=12"></script>
+  <script type="module" src="./app.js?v=14"></script>
 </body>
 </html>

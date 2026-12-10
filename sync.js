@@ -1,4 +1,4 @@
-// sync.js — 全班排行榜（榮譽榜）與教師端雲端同步模組
+// sync.js — 榮譽榜與教師端雲端同步模組
 
 export const API_URL =
   'https://script.google.com/macros/s/AKfycbyL8laGP-OgT1Gcb11om_bQvZO_L03u7aGEq-T7z9TWOKIlekwhy3CK1asPPinFC-Iq7g/exec';
@@ -42,6 +42,9 @@ function normalizeRow(item) {
   const badgesNum = Number(
     item.clearedCount ?? item.badges ?? item.badgeCount ?? item.mainBadges ?? 0
   );
+  const totalCorrectNum = Number(
+    item.totalCorrect ?? item.correctTotal ?? item.correctCount ?? 0
+  );
   const accNum = Number(
     item.avgAcc ?? item.avgAccuracy ?? item.accuracy ?? item.bestAccuracy ?? 0
   );
@@ -57,6 +60,7 @@ function normalizeRow(item) {
     studentNo: String(item.classNo ?? item.studentNo ?? item.no ?? item.seatNo ?? '').trim(),
     name: String(item.name ?? item.studentName ?? '匿名訓練家').trim(),
     badges: Number.isFinite(badgesNum) ? badgesNum : 0,
+    totalCorrect: Number.isFinite(totalCorrectNum) ? totalCorrectNum : 0,
     hiddenCleared,
     avgAccuracy: Number.isFinite(accNum) ? Math.round(accNum) : 0,
     isLocalFallback: Boolean(item.isLocalFallback)
@@ -81,7 +85,7 @@ export async function fetchLeaderboard({ className = '' } = {}) {
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const timer = setTimeout(() => controller.abort(), 10000);
     const res = await fetch(url, { method: 'GET', signal: controller.signal });
     clearTimeout(timer);
 
@@ -100,11 +104,12 @@ export async function fetchLeaderboard({ className = '' } = {}) {
             : [];
 
     const rows = rawList.map(normalizeRow);
-    // 依徽章數（含隱藏冠軍優先）→ 平均答對率排序
+    // 排序優先順序：1. 徽章數目 → 2. 答對總題數 → 3. 平均答對率（同分再比隱藏道館）
     rows.sort((a, b) => {
       if (b.badges !== a.badges) return b.badges - a.badges;
-      if (b.hiddenCleared !== a.hiddenCleared) return b.hiddenCleared ? 1 : -1;
-      return b.avgAccuracy - a.avgAccuracy;
+      if (b.totalCorrect !== a.totalCorrect) return b.totalCorrect - a.totalCorrect;
+      if (b.avgAccuracy !== a.avgAccuracy) return b.avgAccuracy - a.avgAccuracy;
+      return (b.hiddenCleared ? 1 : 0) - (a.hiddenCleared ? 1 : 0);
     });
 
     return { ok: true, reason: null, rows };
