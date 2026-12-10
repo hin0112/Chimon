@@ -2798,12 +2798,26 @@ body {
   border-color: var(--ink);
 }
 
+.stats-strip-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .lb-controls {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.lb-action-btns {
+  display: flex;
+  gap: 6px;
+}
+
+.lb-sync-btn {
+  background: var(--primary);
+  border-color: var(--ink);
 }
 
 .lb-tabs {

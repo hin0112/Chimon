@@ -130,9 +130,10 @@ export async function syncScoreToLeaderboard(payload) {
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const timer = setTimeout(() => controller.abort(), 12000);
     const res = await fetch(endpoint, {
       method: 'POST',
+      redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ mode: 'submit', ...payload }),
       signal: controller.signal
@@ -141,6 +142,15 @@ export async function syncScoreToLeaderboard(payload) {
 
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
+    }
+    const text = await res.text();
+    try {
+      const json = JSON.parse(text);
+      if (json && json.ok === false) {
+        return { ok: false, synced: false, reason: 'SERVER_ERROR', error: json.error || '伺服器拒絕寫入' };
+      }
+    } catch {
+      // 部分 GAS 轉址回應非 JSON 時不阻擋成功判定
     }
     return { ok: true, synced: true, reason: null };
   } catch (err) {

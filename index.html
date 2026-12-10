@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=13" />
+  <link rel="stylesheet" href="./style.css?v=15" />
 </head>
 <body>
   <div class="console-shell">
@@ -193,7 +193,7 @@
             </div>
           </div>
 
-          <div class="stats-strip">
+          <div class="stats-strip stats-strip-3">
             <div class="stat-card pixel-box-sm">
               <span class="stat-label">主道館徽章</span>
               <div class="stat-value-row">
@@ -202,7 +202,11 @@
               </div>
             </div>
             <div class="stat-card pixel-box-sm">
-              <span class="stat-label">全館平均最高答對率</span>
+              <span class="stat-label">累積答對題數</span>
+              <strong id="home-total-correct" class="pixel-num">0 題</strong>
+            </div>
+            <div class="stat-card pixel-box-sm">
+              <span class="stat-label">平均最高答對率</span>
               <strong id="home-best-accuracy" class="pixel-num">--%</strong>
             </div>
           </div>
@@ -556,7 +560,7 @@
           </form>
         </div>
 
-        <!-- 全級／本班分頁＋重新整理 -->
+        <!-- 全級／本班分頁＋手動上傳與重新整理 -->
         <div class="lb-controls">
           <div class="lb-tabs" role="tablist" aria-label="排行榜範圍">
             <button id="lb-tab-all" class="lb-tab active" type="button" role="tab" aria-selected="true" data-scope="all">
@@ -566,7 +570,10 @@
               🏫 本班
             </button>
           </div>
-          <button id="btn-lb-refresh" class="pixel-mini-btn" type="button">↻ 重新整理</button>
+          <div class="lb-action-btns">
+            <button id="btn-lb-sync-now" class="pixel-mini-btn lb-sync-btn" type="button">☁️ 上傳戰績</button>
+            <button id="btn-lb-refresh" class="pixel-mini-btn" type="button">↻ 重新整理</button>
+          </div>
         </div>
 
         <!-- 復古像素風載入動畫 -->
@@ -595,6 +602,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=14"></script>
+  <script type="module" src="./app.js?v=15"></script>
 </body>
 </html>

@@ -21,7 +21,7 @@ import {
   hasStudentProfile,
   fetchLeaderboard,
   syncScoreToLeaderboard
-} from './sync.js?v=13';
+} from './sync.js?v=15';
 
 const PROGRESS_STORAGE_KEY = 'chinesemon_progress_v2';
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
@@ -137,6 +137,7 @@ const el = {
   homeEnemySprite: document.getElementById('home-enemy-sprite'),
   homeBadgeIcon: document.getElementById('home-badge-icon'),
   homeBadgeCount: document.getElementById('home-badge-count'),
+  homeTotalCorrect: document.getElementById('home-total-correct'),
   homeBestAccuracy: document.getElementById('home-best-accuracy'),
   homeBankInfo: document.getElementById('home-bank-info'),
   btnOpenLeaderboard: document.getElementById('btn-open-leaderboard'),
@@ -267,6 +268,7 @@ const el = {
   inpName: document.getElementById('inp-name'),
   lbTabAll: document.getElementById('lb-tab-all'),
   lbTabClass: document.getElementById('lb-tab-class'),
+  btnLbSyncNow: document.getElementById('btn-lb-sync-now'),
   btnLbRefresh: document.getElementById('btn-lb-refresh'),
   lbLoading: document.getElementById('lb-loading'),
   lbNotice: document.getElementById('lb-notice'),
@@ -626,6 +628,9 @@ function renderHome() {
   const totalMain = mainGyms.length;
   el.homeBadgeIcon.classList.toggle('locked', clearedMain === 0);
   el.homeBadgeCount.textContent = `${clearedMain} / ${totalMain}`;
+  if (el.homeTotalCorrect) {
+    el.homeTotalCorrect.textContent = `${progress.totalCorrect || 0} 題`;
+  }
 
   const scores = Object.values(progress.bestAccuracyByGym).filter((v) => typeof v === 'number');
   if (scores.length > 0) {
@@ -1271,6 +1276,9 @@ function enterCaptureScreen() {
   const starNote = battle.masteryStars > 0 ? `・精通星 ★×${battle.masteryStars}` : '';
   el.awardAccuracySummary.textContent = `《${gym.title}》答對 ${battle.correctCount} / ${battle.totalQuestions} 題（${accuracy}%${starNote}）`;
 
+  // 只要完成對戰即先同步一次累積答對題數與答對率（投擲收服後會再同步最新徽章數）
+  syncScoreToLeaderboard(buildSyncPayload(gym)).catch(() => {});
+
   showScreen('capture');
 }
 
@@ -1331,9 +1339,11 @@ function getLocalPlayerRecord() {
   };
 }
 
-async function triggerAutoSyncAfterClear(gym) {
+function buildSyncPayload(gym = null) {
   const profile = loadStudentProfile();
-  const gymAccuracy = Math.round((battle.correctCount / Math.max(1, battle.totalQuestions)) * 100);
+  const gymAccuracy = gym
+    ? Math.round((battle.correctCount / Math.max(1, battle.totalQuestions)) * 100)
+    : getAverageBestAccuracy();
   const clearedCount = countClearedMainGyms();
   const hiddenCleared = Boolean(hiddenGym && progress.clearedGyms.includes(hiddenGym.gymId));
   const avgAcc = getAverageBestAccuracy();
@@ -1343,7 +1353,7 @@ async function triggerAutoSyncAfterClear(gym) {
     return typeof val === 'number' ? val : 0;
   });
 
-  const payload = {
+  return {
     className: profile.className || '未填班別',
     classNo: String(profile.studentNo || '00').padStart(2, '0'),
     studentNo: profile.studentNo || '--',
@@ -1356,10 +1366,14 @@ async function triggerAutoSyncAfterClear(gym) {
     avgAccuracy: avgAcc,
     gymStatus,
     gymAccs,
-    gymId: gym.gymId,
-    gymTitle: gym.title,
+    gymId: gym ? gym.gymId : '',
+    gymTitle: gym ? gym.title : '',
     gymAccuracy
   };
+}
+
+async function triggerAutoSyncAfterClear(gym) {
+  const payload = buildSyncPayload(gym);
 
   el.captureSyncBox.classList.remove('hidden');
   el.captureSyncMsg.textContent = '⏳ 正在同步戰績至榮譽榜…';
@@ -1369,6 +1383,8 @@ async function triggerAutoSyncAfterClear(gym) {
     el.captureSyncMsg.textContent = '🏆 戰績已同步至榮譽榜！';
   } else if (res.reason === 'NO_API_URL') {
     el.captureSyncMsg.textContent = '📋 本機戰績已更新！（於 sync.js 填入 API_URL 即可同步雲端榜單）';
+  } else if (res.reason === 'SERVER_ERROR') {
+    el.captureSyncMsg.textContent = `⚠ 上傳失敗：${res.error || '請檢查學生姓名是否已填寫'}`;
   } else {
     el.captureSyncMsg.textContent = '📡 目前離線，已保存本機戰績（連線後可再同步）';
   }
@@ -1658,6 +1674,9 @@ function enterDefeatScreen() {
   if (battle.answeredCount > 0 && battle.gym) {
     const accuracy = Math.round((battle.correctCount / battle.answeredCount) * 100);
     recordGymAccuracy(battle.gym.gymId, accuracy);
+    if (battle.correctCount > 0) {
+      syncScoreToLeaderboard(buildSyncPayload(battle.gym)).catch(() => {});
+    }
   }
 
   if (battle.mode === 'drill') {
@@ -1890,6 +1909,23 @@ function bindEvents() {
     audio.playClick();
     leaderboardScope = 'class';
     loadLeaderboardData();
+  });
+
+  el.btnLbSyncNow.addEventListener('click', async () => {
+    audio.playClick();
+    el.btnLbSyncNow.disabled = true;
+    el.lbNotice.textContent = '⏳ 正在將本機戰績上傳至榮譽榜…';
+    el.lbNotice.classList.remove('hidden');
+    const res = await syncScoreToLeaderboard(buildSyncPayload(null));
+    el.btnLbSyncNow.disabled = false;
+    if (res.ok && res.synced) {
+      await loadLeaderboardData();
+      el.lbNotice.textContent = '✓ 已成功上傳你的最新本機戰績至榮譽榜！';
+      el.lbNotice.classList.remove('hidden');
+    } else {
+      el.lbNotice.textContent = `⚠ 上傳失敗（${res.error || '請確認已連線及已填寫姓名'}）`;
+      el.lbNotice.classList.remove('hidden');
+    }
   });
 
   el.btnLbRefresh.addEventListener('click', () => {
