@@ -3001,6 +3001,30 @@ body {
   border-color: var(--ink);
 }
 
+.pixel-select {
+  cursor: pointer;
+  appearance: auto;
+}
+
+.lb-profile-error {
+  margin: 6px 0 0;
+  padding: 5px 8px;
+  font-family: var(--font-readable-zh);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #b91c1c;
+  background: #fee2e2;
+  border: 1.5px solid #dc2626;
+  line-height: 1.4;
+}
+
+.lb-save-btn:disabled,
+.gb-login-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+}
+
 .stats-strip-3 {
   grid-template-columns: repeat(3, 1fr);
 }

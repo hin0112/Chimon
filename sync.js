@@ -1,4 +1,5 @@
 // sync.js — 榮譽榜與教師端雲端同步模組
+import { validateStudentProfile } from './nameFilter.js?v=22';
 
 export const API_URL =
   'https://script.google.com/macros/s/AKfycbyL8laGP-OgT1Gcb11om_bQvZO_L03u7aGEq-T7z9TWOKIlekwhy3CK1asPPinFC-Iq7g/exec';
@@ -21,21 +22,25 @@ export function loadStudentProfile() {
 }
 
 export function saveStudentProfile(profile) {
+  const check = validateStudentProfile(profile);
+  if (!check.ok) {
+    return { ok: false, error: check.error, field: check.field, code: check.code };
+  }
   const clean = {
-    className: String(profile?.className || '').trim().toUpperCase(),
-    studentNo: String(profile?.studentNo || '').trim(),
-    name: String(profile?.name || '').trim()
+    className: check.className,
+    studentNo: check.studentNo,
+    name: check.name
   };
   try {
     localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(clean));
   } catch {
     // ignore storage errors
   }
-  return clean;
+  return { ok: true, ...clean };
 }
 
 export function hasStudentProfile(profile = loadStudentProfile()) {
-  return Boolean(profile.className && profile.studentNo && profile.name);
+  return validateStudentProfile(profile).ok;
 }
 
 function normalizeRow(item) {
@@ -128,6 +133,23 @@ export async function syncScoreToLeaderboard(payload) {
     return { ok: false, synced: false, reason: 'NO_API_URL' };
   }
 
+  const check = validateStudentProfile({
+    className: payload?.className,
+    studentNo: payload?.studentNo ?? payload?.classNo,
+    name: payload?.name
+  });
+  if (!check.ok) {
+    return { ok: false, synced: false, reason: 'INVALID_PROFILE', error: check.error };
+  }
+
+  const sanitizedPayload = {
+    ...payload,
+    className: check.className,
+    classNo: check.studentNo,
+    studentNo: check.studentNo,
+    name: check.name
+  };
+
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
@@ -135,7 +157,7 @@ export async function syncScoreToLeaderboard(payload) {
       method: 'POST',
       redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ mode: 'submit', ...payload }),
+      body: JSON.stringify({ mode: 'submit', ...sanitizedPayload }),
       signal: controller.signal
     });
     clearTimeout(timer);

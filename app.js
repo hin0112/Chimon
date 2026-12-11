@@ -23,7 +23,13 @@ import {
   hasStudentProfile,
   fetchLeaderboard,
   syncScoreToLeaderboard
-} from './sync.js?v=15';
+} from './sync.js?v=22';
+import {
+  validateStudentName,
+  validateStudentProfile,
+  populateClassSelect,
+  populateStudentNoSelect
+} from './nameFilter.js?v=22';
 
 const PROGRESS_STORAGE_KEY = 'chinesemon_progress_v2';
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
@@ -124,6 +130,7 @@ const el = {
   titleInpNo: document.getElementById('title-inp-no'),
   titleInpName: document.getElementById('title-inp-name'),
   titleLoginError: document.getElementById('title-login-error'),
+  btnTitleLoginSubmit: document.getElementById('btn-title-login-submit'),
   titleWelcomeBar: document.getElementById('title-welcome-bar'),
   titleWelcomeText: document.getElementById('title-welcome-text'),
   btnTitleSwitchUser: document.getElementById('btn-title-switch-user'),
@@ -269,6 +276,8 @@ const el = {
   inpClass: document.getElementById('inp-class'),
   inpNo: document.getElementById('inp-no'),
   inpName: document.getElementById('inp-name'),
+  btnLbSaveProfile: document.getElementById('btn-lb-save-profile'),
+  lbProfileError: document.getElementById('lb-profile-error'),
   lbTabAll: document.getElementById('lb-tab-all'),
   lbTabClass: document.getElementById('lb-tab-class'),
   btnLbSyncNow: document.getElementById('btn-lb-sync-now'),
@@ -519,14 +528,48 @@ const SCREEN_LABELS = {
   review: '錯題溫習報告'
 };
 
+function validateProfileFormFields(classEl, noEl, nameEl, errorEl, submitBtn, showMissingSelectError = false) {
+  const nameRaw = nameEl.value;
+  const nameCheck = validateStudentName(nameRaw);
+  const fullCheck = validateStudentProfile({
+    className: classEl.value,
+    studentNo: noEl.value,
+    name: nameRaw
+  });
+
+  if (submitBtn) {
+    submitBtn.disabled = !fullCheck.ok;
+  }
+
+  // 若姓名已有輸入但不合規（禁語／非法字元／超長），立即顯示對應紅字提示
+  if (nameRaw.trim().length > 0 && !nameCheck.ok) {
+    errorEl.textContent = nameCheck.error;
+    errorEl.classList.remove('hidden');
+  } else if (showMissingSelectError && !fullCheck.ok) {
+    errorEl.textContent = fullCheck.error;
+    errorEl.classList.remove('hidden');
+  } else {
+    errorEl.classList.add('hidden');
+  }
+
+  return fullCheck;
+}
+
 function syncTitleAuthUI(forceEdit = false) {
   const profile = loadStudentProfile();
   const registered = hasStudentProfile(profile) && !forceEdit;
 
-  el.titleInpClass.value = profile.className;
-  el.titleInpNo.value = profile.studentNo;
+  populateClassSelect(el.titleInpClass, profile.className);
+  populateStudentNoSelect(el.titleInpNo, profile.studentNo);
   el.titleInpName.value = profile.name;
-  el.titleLoginError.classList.add('hidden');
+  validateProfileFormFields(
+    el.titleInpClass,
+    el.titleInpNo,
+    el.titleInpName,
+    el.titleLoginError,
+    el.btnTitleLoginSubmit,
+    false
+  );
 
   el.titleLoginCard.classList.toggle('hidden', registered);
   el.titleWelcomeBar.classList.toggle('hidden', !registered);
@@ -1447,9 +1490,17 @@ function syncLeaderboardProfileUI() {
     el.lbProfileText.textContent = '未設定學生資料（設定班別與姓名後可篩選本班並標記你）';
   }
 
-  el.inpClass.value = profile.className;
-  el.inpNo.value = profile.studentNo;
+  populateClassSelect(el.inpClass, profile.className);
+  populateStudentNoSelect(el.inpNo, profile.studentNo);
   el.inpName.value = profile.name;
+  validateProfileFormFields(
+    el.inpClass,
+    el.inpNo,
+    el.inpName,
+    el.lbProfileError,
+    el.btnLbSaveProfile,
+    false
+  );
 
   el.lbTabClass.textContent = profile.className ? `🏫 本班 (${profile.className})` : '🏫 本班';
   el.lbTabAll.classList.toggle('active', leaderboardScope === 'all');
@@ -1885,22 +1936,50 @@ function bindEvents() {
     syncBgmButton();
   });
 
+  const runTitleLiveValidation = () =>
+    validateProfileFormFields(
+      el.titleInpClass,
+      el.titleInpNo,
+      el.titleInpName,
+      el.titleLoginError,
+      el.btnTitleLoginSubmit,
+      false
+    );
+
+  el.titleInpClass.addEventListener('change', runTitleLiveValidation);
+  el.titleInpNo.addEventListener('change', runTitleLiveValidation);
+  el.titleInpName.addEventListener('input', runTitleLiveValidation);
+
   el.titleLoginCard.addEventListener('submit', (e) => {
     e.preventDefault();
-    const className = el.titleInpClass.value.trim().toUpperCase();
-    const studentNo = el.titleInpNo.value.trim();
-    const name = el.titleInpName.value.trim();
+    const check = validateProfileFormFields(
+      el.titleInpClass,
+      el.titleInpNo,
+      el.titleInpName,
+      el.titleLoginError,
+      el.btnTitleLoginSubmit,
+      true
+    );
 
-    if (!className || !studentNo || !name) {
+    if (!check.ok) {
       audio.playWrong();
-      el.titleLoginError.classList.remove('hidden');
-      if (!className) el.titleInpClass.focus();
-      else if (!studentNo) el.titleInpNo.focus();
+      if (check.field === 'className') el.titleInpClass.focus();
+      else if (check.field === 'studentNo') el.titleInpNo.focus();
       else el.titleInpName.focus();
       return;
     }
 
-    saveStudentProfile({ className, studentNo, name });
+    const saved = saveStudentProfile({
+      className: check.className,
+      studentNo: check.studentNo,
+      name: check.name
+    });
+    if (!saved.ok) {
+      audio.playWrong();
+      el.titleLoginError.textContent = saved.error;
+      el.titleLoginError.classList.remove('hidden');
+      return;
+    }
     el.titleLoginError.classList.add('hidden');
     syncTitleAuthUI(false);
     enterGameFromTitle();
@@ -1967,19 +2046,63 @@ function bindEvents() {
     }
   });
 
+  const runLbLiveValidation = () =>
+    validateProfileFormFields(
+      el.inpClass,
+      el.inpNo,
+      el.inpName,
+      el.lbProfileError,
+      el.btnLbSaveProfile,
+      false
+    );
+
+  el.inpClass.addEventListener('change', runLbLiveValidation);
+  el.inpNo.addEventListener('change', runLbLiveValidation);
+  el.inpName.addEventListener('input', runLbLiveValidation);
+
   el.btnLbEditProfile.addEventListener('click', () => {
     audio.playClick();
+    const willShow = el.lbProfileForm.classList.contains('hidden');
     el.lbProfileForm.classList.toggle('hidden');
+    if (willShow) {
+      runLbLiveValidation();
+    } else {
+      el.lbProfileError.classList.add('hidden');
+    }
   });
 
   el.lbProfileForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    audio.playClick();
-    saveStudentProfile({
-      className: el.inpClass.value,
-      studentNo: el.inpNo.value,
-      name: el.inpName.value
+    const check = validateProfileFormFields(
+      el.inpClass,
+      el.inpNo,
+      el.inpName,
+      el.lbProfileError,
+      el.btnLbSaveProfile,
+      true
+    );
+    if (!check.ok) {
+      audio.playWrong();
+      if (check.field === 'className') el.inpClass.focus();
+      else if (check.field === 'studentNo') el.inpNo.focus();
+      else el.inpName.focus();
+      return;
+    }
+
+    const saved = saveStudentProfile({
+      className: check.className,
+      studentNo: check.studentNo,
+      name: check.name
     });
+    if (!saved.ok) {
+      audio.playWrong();
+      el.lbProfileError.textContent = saved.error;
+      el.lbProfileError.classList.remove('hidden');
+      return;
+    }
+
+    audio.playClick();
+    el.lbProfileError.classList.add('hidden');
     el.lbProfileForm.classList.add('hidden');
     loadLeaderboardData();
   });
