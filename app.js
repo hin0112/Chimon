@@ -23,7 +23,7 @@ import {
   hasStudentProfile,
   fetchLeaderboard,
   syncScoreToLeaderboard
-} from './sync.js?v=22';
+} from './sync.js?v=23';
 import {
   validateStudentName,
   validateStudentProfile,
@@ -557,6 +557,7 @@ function validateProfileFormFields(classEl, noEl, nameEl, errorEl, submitBtn, sh
 
 function syncTitleAuthUI(forceEdit = false) {
   const profile = loadStudentProfile();
+  const hasAnySavedValue = Boolean(profile.className || profile.studentNo || profile.name);
   const registered = hasStudentProfile(profile) && !forceEdit;
 
   populateClassSelect(el.titleInpClass, profile.className);
@@ -568,7 +569,7 @@ function syncTitleAuthUI(forceEdit = false) {
     el.titleInpName,
     el.titleLoginError,
     el.btnTitleLoginSubmit,
-    false
+    hasAnySavedValue && !registered
   );
 
   el.titleLoginCard.classList.toggle('hidden', registered);

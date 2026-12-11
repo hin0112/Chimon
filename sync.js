@@ -108,7 +108,13 @@ export async function fetchLeaderboard({ className = '' } = {}) {
             ? data.records
             : [];
 
-    const rows = rawList.map(normalizeRow);
+    const rows = rawList
+      .map(normalizeRow)
+      .filter((row) => validateStudentProfile({
+        className: row.className,
+        studentNo: row.studentNo,
+        name: row.name
+      }).ok);
     // 排序優先順序：1. 徽章數目 → 2. 答對總題數 → 3. 平均答對率（同分再比隱藏道館）
     rows.sort((a, b) => {
       if (b.badges !== a.badges) return b.badges - a.badges;
