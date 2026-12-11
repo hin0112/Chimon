@@ -1,4 +1,4 @@
-// app.js — 中文小精寶：DSE 十二道館＋隱藏冠軍道館（39 隻像素文靈＋九大屬性相剋特效引擎）
+// app.js — 中文小精寶：DSE 十二道館＋隱藏冠軍道館（39 隻像素山海小精靈＋九大屬性相剋特效引擎）
 
 import { audio } from './audio.js?v=4';
 import {
@@ -129,7 +129,6 @@ const el = {
   btnTitleSwitchUser: document.getElementById('btn-title-switch-user'),
   titleMenu: document.getElementById('title-menu'),
   btnStartGame: document.getElementById('btn-start-game'),
-  btnNewGame: document.getElementById('btn-new-game'),
   btnTitlePokedex: document.getElementById('btn-title-pokedex'),
   btnTitleOptions: document.getElementById('btn-title-options'),
   titleOptionsState: document.getElementById('title-options-state'),
@@ -365,7 +364,7 @@ function normalizeGym(raw) {
       stage: stageNum,
       isBoss: stageNum === 3,
       enemy: {
-        name: st.enemyName || `第 ${stageNum} 關文靈`,
+        name: st.enemyName || `第 ${stageNum} 關山海小精靈`,
         level: Number(st.level) || stageNum,
         element,
         attackName: attacks[Math.min(stageNum - 1, attacks.length - 1)]
@@ -514,8 +513,8 @@ const SCREEN_LABELS = {
   title: '中文小精寶',
   home: '十二道館大地圖',
   battle: '道館對戰',
-  capture: '收服文靈',
-  pokedex: '全 39 隻文靈圖鑑',
+  capture: '收服山海小精靈',
+  pokedex: '全 39 隻山海小精靈圖鑑',
   defeat: '挑戰結果',
   review: '錯題溫習報告'
 };
@@ -648,7 +647,7 @@ function renderHome() {
     el.homeBestAccuracy.textContent = '--%';
   }
 
-  el.homeBankInfo.textContent = `收錄 ${totalMain} 篇指定範文＋隱藏跨篇章冠軍道館（共 ${worldData.totalQuestions} 題・39 隻像素文靈）`;
+  el.homeBankInfo.textContent = `收錄 ${totalMain} 篇指定範文＋隱藏跨篇章冠軍道館（共 ${worldData.totalQuestions} 題・39 隻像素山海小精靈）`;
 
   const savedReport = progress.lastFullDrillReport;
   el.btnOpenLastReport.classList.toggle('hidden', !savedReport);
@@ -1199,7 +1198,7 @@ function advanceBattle() {
   battle.questionIndexInStage = 0;
 
   if (battle.stageIndex < battle.runStages.length) {
-    // 播放敵方擊敗淡出動畫 → 進化切換至下一階段文靈
+    // 播放敵方擊敗淡出動畫 → 進化切換至下一階段山海小精靈
     el.btnCorrectContinue.disabled = true;
     el.enemySpriteBox.classList.add('anim-enemy-faint');
     setTimeout(() => {
@@ -1216,7 +1215,7 @@ function advanceBattle() {
   }
 }
 
-// ==================== 畫面 C：收服文靈與頒發徽章 ====================
+// ==================== 畫面 C：收服山海小精靈與頒發徽章 ====================
 function recordGymAccuracy(gymId, accuracy) {
   const prev = progress.bestAccuracyByGym[gymId];
   if (typeof prev !== 'number' || accuracy > prev) {
@@ -1326,7 +1325,7 @@ function handleThrowSpiritBall() {
     el.captureBallWrap.classList.remove('shaking');
     el.captureBallWrap.classList.add('caught');
     el.captureStars.classList.remove('hidden');
-    el.captureMessage.textContent = `收服成功！《${gym.title}》3 隻《山海經》文靈已收入仙葫蘆，並解鎖「${gym.element}」屬性之力！`;
+    el.captureMessage.textContent = `收服成功！《${gym.title}》3 隻《山海經》山海小精靈已收入仙葫蘆，並解鎖「${gym.element}」屬性之力！`;
 
     const wasHiddenUnlocked = isHiddenGymUnlocked();
     if (!progress.clearedGyms.includes(gym.gymId)) {
@@ -1552,7 +1551,7 @@ function openLeaderboardModal(initialScope = null) {
   loadLeaderboardData();
 }
 
-// ==================== 畫面 D：全 39 隻文靈像素圖鑑＋老師預覽模式 ====================
+// ==================== 畫面 D：全 39 隻山海小精靈像素圖鑑＋老師預覽模式 ====================
 function renderTeacherVfxLab() {
   el.teacherVfxLab.classList.toggle('hidden', !teacherPreviewMode);
   if (!teacherPreviewMode) return;
@@ -1664,7 +1663,7 @@ function renderPokedex() {
       evoRow.appendChild(item);
     });
 
-    // 收服後（或老師預覽模式下）顯示道館三隻《山海經》怪獸文靈介紹
+    // 收服後（或老師預覽模式下）顯示道館三隻《山海經》怪獸山海小精靈介紹
     if (unlocked) {
       const spiritDetails = document.createElement('details');
       spiritDetails.className = 'dex-study-details dex-spirit-details';
@@ -1674,7 +1673,7 @@ function renderPokedex() {
 
       const spiritSummary = document.createElement('summary');
       spiritSummary.className = 'dex-study-summary dex-spirit-summary';
-      spiritSummary.textContent = '🐉 文靈介紹（道館三隻《山海經》怪獸）';
+      spiritSummary.textContent = '🐉 山海小精靈介紹（道館三隻《山海經》怪獸）';
       spiritDetails.appendChild(spiritSummary);
 
       const spiritBody = document.createElement('div');
@@ -1855,7 +1854,6 @@ function handleMapClick(e) {
 function bindEvents() {
   const menuButtons = [
     el.btnStartGame,
-    el.btnNewGame,
     el.btnTitlePokedex,
     el.btnTitleOptions
   ].filter(Boolean);
@@ -1878,7 +1876,6 @@ function bindEvents() {
   });
 
   el.btnStartGame.addEventListener('click', enterGameFromTitle);
-  el.btnNewGame.addEventListener('click', enterGameFromTitle);
   el.btnTitlePokedex.addEventListener('click', () => {
     audio.playClick();
     showScreen('pokedex');

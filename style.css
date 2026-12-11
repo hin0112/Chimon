@@ -801,7 +801,7 @@ body {
   color: var(--ink);
 }
 
-/* ==================== 畫面 C：收服文靈與徽章 ==================== */
+/* ==================== 畫面 C：收服山海小精靈與徽章 ==================== */
 .capture-card {
   display: flex;
   flex-direction: column;
@@ -1006,7 +1006,7 @@ body {
   gap: 10px;
 }
 
-/* ==================== 畫面 D：文靈圖鑑 ==================== */
+/* ==================== 畫面 D：山海小精靈圖鑑 ==================== */
 .pokedex-header {
   display: flex;
   justify-content: space-between;
@@ -1982,7 +1982,7 @@ body {
   color: var(--ink-soft);
 }
 
-/* 13 館文靈圖鑑列表 */
+/* 13 館山海小精靈圖鑑列表 */
 .pokedex-list {
   display: flex;
   flex-direction: column;
@@ -2020,7 +2020,7 @@ body {
   color: var(--ink-soft);
 }
 
-/* ==================== 39 隻像素文靈 Canvas、屬性切換與特效動畫 ==================== */
+/* ==================== 39 隻像素山海小精靈 Canvas、屬性切換與特效動畫 ==================== */
 .pixel-canvas {
   display: block;
   width: 100%;
@@ -2247,7 +2247,7 @@ body {
   color: #64748b;
 }
 
-/* 圖鑑 39 隻文靈與老師預覽測試台 */
+/* 圖鑑 39 隻山海小精靈與老師預覽測試台 */
 #pokedex-secret-title {
   cursor: pointer;
   user-select: none;
@@ -2479,7 +2479,7 @@ body {
   animation: gbSlideIn 0.38s steps(4, end);
 }
 
-/* 紫色「文靈」大標題＋火焰「赤」 */
+/* 紫色「山海小精靈」大標題＋火焰「赤」 */
 .gb-cover-logo-area {
   display: flex;
   flex-direction: column;
@@ -2498,9 +2498,10 @@ body {
   margin: 0;
   font-family: var(--font-readable-zh);
   font-weight: 700;
-  font-size: clamp(2.8rem, 11vw, 3.9rem);
-  line-height: 1;
-  letter-spacing: 0.08em;
+  font-size: clamp(1.75rem, 6.8vw, 2.75rem);
+  line-height: 1.05;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
   color: #9333ea;
   text-shadow:
     -2px -2px 0 #ffffff,
@@ -2726,7 +2727,7 @@ body {
   50% { opacity: 0.45; }
 }
 
-/* ==================== 文靈圖鑑：課文總結精讀卡 ==================== */
+/* ==================== 山海小精靈圖鑑：課文總結精讀卡 ==================== */
 .dex-study-details {
   margin-top: 4px;
   border: 2px solid var(--ink);
@@ -2805,7 +2806,7 @@ body {
   color: #78350f;
 }
 
-/* ==================== 文靈圖鑑：山海經三怪獸文靈介紹 ==================== */
+/* ==================== 山海小精靈圖鑑：山海經三怪獸山海小精靈介紹 ==================== */
 .dex-spirit-details {
   margin-top: 6px;
 }

@@ -28,7 +28,7 @@ const SUPER_EFFECTIVE_MAP = {
 /**
  * 計算九大屬性相剋倍率
  * @param {string} attackEl 玩家出戰屬性
- * @param {string} defendEl 敵方文靈屬性
+ * @param {string} defendEl 敵方山海小精靈屬性
  * @param {number} [combo=0] 玩家當前連擊數（用於傳說系「文心共振」）
  */
 export function getTypeEffectiveness(attackEl, defendEl, combo = 0) {

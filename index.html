@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>中文小精寶｜文言文小精靈：DSE 十二道館</title>
+  <title>中文小精寶｜山海小精靈：DSE 十二道館</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='6' y='1' width='4' height='2' fill='%2378350f'/%3E%3Crect x='4' y='3' width='8' height='4' fill='%23eab308'/%3E%3Crect x='5' y='7' width='6' height='2' fill='%23dc2626'/%3E%3Crect x='3' y='9' width='10' height='5' fill='%23eab308'/%3E%3Crect x='5' y='14' width='6' height='1' fill='%23b45309'/%3E%3C/svg%3E" />
   <meta name="description" content="將香港中學文憑試（DSE）中文科十二篇指定文言範文及隱藏跨篇章冠軍道館（共 827 題）轉化為復古像素風回合制對戰遊戲！" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=19" />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css?v=21" />
 </head>
 <body>
   <div class="console-shell">
@@ -47,7 +47,7 @@
             <span class="gb-brand-pill">Antigravity</span>
             <div class="gb-right-brand">
               <div class="gb-gb-wordmark">GAME BOY<span class="gb-reg">®</span></div>
-              <div class="gb-gb-sub">13 道館・39 隻文靈</div>
+              <div class="gb-gb-sub">13 道館・39 隻山海小精靈</div>
               <div class="gb-gb-sub">DSE 十二範文版</div>
             </div>
           </div>
@@ -56,7 +56,7 @@
           <div class="gb-emblem-stage">
             <svg class="gb-emblem-ring-svg" viewBox="0 0 320 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
               <defs>
-                <path id="gbArcPath" d="M 40,210 A 126,126 0 1,1 280,210" />
+                <path id="gbArcPath" d="M 96,262 A 120,120 0 1,1 224,262" />
                 <radialGradient id="gbCoreGlow" cx="50%" cy="50%" r="50%">
                   <stop offset="0%" stop-color="#3b2608" />
                   <stop offset="55%" stop-color="#140c05" />
@@ -78,8 +78,8 @@
               <text x="76" y="216" fill="#fef08a" font-size="12">✧</text>
               <text x="234" y="214" fill="#fef08a" font-size="14">✦</text>
               <!-- 環形金字 -->
-              <text fill="#f7c948" font-family="'Silkscreen', monospace" font-size="15.5" font-weight="700" letter-spacing="1">
-                <textPath href="#gbArcPath" startOffset="50%" text-anchor="middle">THE POCKET WENLING TRAINER</textPath>
+              <text fill="#facc15" stroke="#18202c" stroke-width="3" paint-order="stroke fill" stroke-linejoin="round" font-family="'Silkscreen', monospace" font-size="25" font-weight="700" text-rendering="geometricPrecision">
+                <textPath href="#gbArcPath" startOffset="50%" text-anchor="middle" textLength="540" lengthAdjust="spacingAndGlyphs">THE MOUNT-SEA MONSTER TRAINER</textPath>
               </text>
             </svg>
 
@@ -89,14 +89,14 @@
             </div>
           </div>
 
-          <!-- 紫色像素大標題「文靈」＋火焰「赤」徽章 -->
+          <!-- 紫色像素大標題「山海小精靈」＋火焰「赤」徽章 -->
           <div class="gb-cover-logo-area">
             <div class="gb-logo-row">
-              <h1 id="splash-logo" class="gb-wenling-title">文靈</h1>
+              <h1 id="splash-logo" class="gb-wenling-title">山海小精靈</h1>
               <span class="gb-aka-flame" aria-label="赤版">赤</span>
               <span class="gb-tm pixel-num">TM</span>
             </div>
-            <div class="gb-pocket-sub pixel-num">POCKET WENLING・DSE 十二道館</div>
+            <div class="gb-pocket-sub pixel-num">Mount-sea Monster・DSE 十二道館</div>
           </div>
 
           <!-- 經典 Game Boy 開始選單／首次登入登記 -->
@@ -128,17 +128,12 @@
               <span class="pixel-num">CONTINUE</span>
               <span class="gb-menu-zh">繼續冒險</span>
             </button>
-            <button id="btn-new-game" class="gb-menu-item" data-menu-idx="1" type="button">
-              <span class="gb-cursor" aria-hidden="true">▶</span>
-              <span class="pixel-num">NEW GAME</span>
-              <span class="gb-menu-zh">進入道館</span>
-            </button>
-            <button id="btn-title-pokedex" class="gb-menu-item" data-menu-idx="2" type="button">
+            <button id="btn-title-pokedex" class="gb-menu-item" data-menu-idx="1" type="button">
               <span class="gb-cursor" aria-hidden="true">▶</span>
               <span class="pixel-num">POKEDEX</span>
-              <span class="gb-menu-zh">文靈圖鑑</span>
+              <span class="gb-menu-zh">山海小精靈圖鑑</span>
             </button>
-            <button id="btn-title-options" class="gb-menu-item" data-menu-idx="3" type="button">
+            <button id="btn-title-options" class="gb-menu-item" data-menu-idx="2" type="button">
               <span class="gb-cursor" aria-hidden="true">▶</span>
               <span class="pixel-num">OPTIONS</span>
               <span id="title-options-state" class="gb-menu-zh">音樂開</span>
@@ -172,7 +167,7 @@
                 <rect x="55" y="17" width="2" height="2" fill="#dc2626" />
                 <rect x="57" y="15" width="2" height="2" fill="#dc2626" />
               </svg>
-              <span>39 隻文靈全收錄！</span>
+              <span>39 隻山海小精靈！</span>
             </div>
           </div>
         </div>
@@ -184,7 +179,7 @@
           <div class="hero-top-row">
             <div class="hero-text-col">
               <div class="hero-kicker">香港 DSE 十二篇指定文言範文 RPG</div>
-              <h1 id="game-title" class="game-title">文言文小精靈：DSE 十二道館</h1>
+              <h1 id="game-title" class="game-title">山海小精靈：DSE 十二道館</h1>
               <p id="home-bank-info" class="hero-subtitle">收錄 12 篇指定範文＋隱藏跨篇章冠軍道館（共 827 題）</p>
             </div>
             <div class="hero-showcase">
@@ -217,7 +212,7 @@
               🏆 榮譽榜
             </button>
             <button id="btn-open-pokedex" class="pixel-btn pixel-btn-secondary" type="button">
-              📖 文靈圖鑑
+              📖 山海小精靈圖鑑
             </button>
             <button id="btn-open-last-report" class="pixel-btn pixel-btn-accent hidden" type="button">
               📝 上次特訓報告
@@ -252,7 +247,7 @@
           <div class="arena-row arena-row-enemy">
             <div class="status-panel enemy-status pixel-box-sm">
               <div class="status-head">
-                <span id="enemy-name" class="entity-name">文靈</span>
+                <span id="enemy-name" class="entity-name">山海小精靈</span>
                 <span id="enemy-level" class="entity-level pixel-num">LV.1</span>
               </div>
               <div class="status-tags">
@@ -272,7 +267,7 @@
             <div class="sprite-stage enemy-stage">
               <div class="battle-platform enemy-platform"></div>
               <div id="enemy-sprite-box" class="sprite-holder">
-                <canvas id="enemy-canvas" class="pixel-canvas" aria-label="敵方文靈像素圖"></canvas>
+                <canvas id="enemy-canvas" class="pixel-canvas" aria-label="敵方山海小精靈像素圖"></canvas>
               </div>
             </div>
           </div>
@@ -282,7 +277,7 @@
               <div class="battle-platform player-platform"></div>
               <div id="player-sprite-box" class="sprite-holder player-with-companion">
                 <canvas id="player-canvas" class="pixel-canvas" aria-label="玩家背影像素圖"></canvas>
-                <canvas id="companion-canvas" class="companion-canvas" aria-label="當前出戰屬性迷你文靈"></canvas>
+                <canvas id="companion-canvas" class="companion-canvas" aria-label="當前出戰屬性迷你山海小精靈"></canvas>
               </div>
             </div>
 
@@ -357,8 +352,8 @@
         </div>
       </section>
 
-      <!-- ==================== 畫面 C：收服文靈與頒發徽章 ==================== -->
-      <section id="screen-capture" class="screen screen-capture" aria-label="收服文靈與頒發徽章">
+      <!-- ==================== 畫面 C：收服山海小精靈與頒發徽章 ==================== -->
+      <section id="screen-capture" class="screen screen-capture" aria-label="收服山海小精靈與頒發徽章">
         <div class="capture-card pixel-box">
           <div class="capture-banner">道館挑戰成功！</div>
           <h2 id="capture-title" class="capture-title">擊敗館主！</h2>
@@ -373,7 +368,7 @@
           </div>
 
           <p id="capture-message" class="capture-message">
-            文靈已被削弱！點擊下方按鈕祭出「仙葫蘆」將其吸入收服，並領取道館徽章！
+            山海小精靈已被削弱！點擊下方按鈕祭出「仙葫蘆」將其吸入收服，並領取道館徽章！
           </p>
 
           <button id="btn-throw-ball" class="pixel-btn pixel-btn-primary" type="button">
@@ -399,19 +394,19 @@
               📝 檢視錯題溫習報告（可匯出文字／圖片）
             </button>
             <div class="capture-done-actions">
-              <button id="btn-capture-pokedex" class="pixel-btn pixel-btn-secondary" type="button">📖 查看文靈圖鑑</button>
+              <button id="btn-capture-pokedex" class="pixel-btn pixel-btn-secondary" type="button">📖 查看山海小精靈圖鑑</button>
               <button id="btn-capture-home" class="pixel-btn pixel-btn-primary" type="button">回到道館大地圖</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ==================== 畫面 D：全 39 隻文靈像素圖鑑 ==================== -->
-      <section id="screen-pokedex" class="screen screen-pokedex" aria-label="文靈圖鑑">
+      <!-- ==================== 畫面 D：全 39 隻山海小精靈像素圖鑑 ==================== -->
+      <section id="screen-pokedex" class="screen screen-pokedex" aria-label="山海小精靈圖鑑">
         <div class="pokedex-header pixel-box-sm">
           <div>
             <span class="pokedex-id pixel-num">SHANHAI DEX・39 SPIRITS</span>
-            <h2 id="pokedex-secret-title" class="pokedex-title" title="連點 5 下切換老師預覽模式">山海文靈圖鑑（全 39 隻）</h2>
+            <h2 id="pokedex-secret-title" class="pokedex-title" title="連點 5 下切換老師預覽模式">山海小精靈圖鑑（全 39 隻）</h2>
           </div>
           <span id="pokedex-count-pill" class="type-badge">已收服 0 / 39</span>
         </div>
@@ -605,6 +600,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=19"></script>
+  <script type="module" src="./app.js?v=21"></script>
 </body>
 </html>
