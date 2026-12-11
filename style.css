@@ -827,47 +827,125 @@ body {
 
 .capture-stage {
   position: relative;
-  width: 180px;
-  height: 136px;
+  width: 220px;
+  height: 158px;
   display: flex;
   justify-content: center;
   align-items: center;
-  background: radial-gradient(circle, #e0f2fe 0%, #f8fafc 70%);
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 60%, #fef3c7 0%, #e0f2fe 48%, #1e293b 100%);
   border: 3px solid var(--ink);
 }
 
+.capture-vortex {
+  position: absolute;
+  width: 136px;
+  height: 136px;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(250, 204, 21, 0.55) 0deg 22deg,
+    rgba(56, 189, 248, 0.45) 22deg 45deg,
+    transparent 45deg 60deg
+  );
+  animation: gourdVortexSpin 0.45s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
 .capture-target {
+  position: relative;
+  z-index: 2;
   width: 112px;
-  height: 96px;
-  transition: transform 0.35s ease, opacity 0.35s ease;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-10px);
 }
 
 .capture-target.absorbed {
-  transform: scale(0.1);
-  opacity: 0;
+  animation: suckIntoGourd 0.85s ease-in forwards;
 }
 
 .capture-ball-wrap {
   position: absolute;
-  width: 64px;
-  height: 64px;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72px;
+  height: 72px;
+  z-index: 3;
+}
+
+.capture-ball-wrap.sucking {
+  animation: gourdPulse 0.35s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.9));
 }
 
 .capture-ball-wrap.shaking {
-  animation: ballShake 0.55s ease-in-out 3;
+  animation: gourdShake 0.45s ease-in-out 3;
 }
 
 .capture-ball-wrap.caught {
-  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.8));
+  bottom: 36px;
+  width: 82px;
+  height: 82px;
+  transition: bottom 0.3s ease, width 0.3s ease, height 0.3s ease;
+  filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.95));
 }
 
 .capture-stars {
   position: absolute;
-  top: 10px;
-  font-size: 1.3rem;
-  color: #f59e0b;
+  top: 12px;
+  z-index: 4;
+  font-size: 1.4rem;
+  color: #facc15;
+  text-shadow: 2px 2px 0 var(--ink);
   letter-spacing: 0.25em;
   animation: popIn 0.4s ease-out;
+}
+
+@keyframes gourdVortexSpin {
+  from { transform: translateX(-50%) rotate(0deg) scale(1); }
+  to { transform: translateX(-50%) rotate(360deg) scale(0.92); }
+}
+
+@keyframes suckIntoGourd {
+  0% {
+    transform: translateY(-10px) scale(1) rotate(0deg);
+    filter: brightness(1);
+    opacity: 1;
+  }
+  35% {
+    transform: translateY(4px) scale(0.75, 1.15) rotate(140deg);
+    filter: brightness(1.8) saturate(1.5);
+    opacity: 0.95;
+  }
+  75% {
+    transform: translateY(34px) scale(0.28, 0.48) rotate(380deg);
+    filter: brightness(2.5) drop-shadow(0 0 10px #fde047);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateY(46px) scale(0.04) rotate(540deg);
+    filter: brightness(3);
+    opacity: 0;
+  }
+}
+
+@keyframes gourdPulse {
+  from { transform: translateX(-50%) scale(1); }
+  to { transform: translateX(-50%) scale(1.08); }
+}
+
+@keyframes gourdShake {
+  0%, 100% { transform: translateX(-50%) rotate(0deg); }
+  25% { transform: translateX(-50%) rotate(-14deg); }
+  75% { transform: translateX(-50%) rotate(14deg); }
 }
 
 .capture-message {

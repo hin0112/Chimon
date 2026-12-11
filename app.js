@@ -6,9 +6,9 @@ import {
   renderEnemyToCanvas,
   renderPlayerToCanvas,
   renderCompanionToCanvas,
-  getSpiritBallSprite,
+  getSpiritGourdSprite,
   getBadgeSprite
-} from './js/sprites.js?v=17';
+} from './js/sprites.js?v=19';
 import {
   ELEMENT_LIST,
   getTypeEffectiveness,
@@ -196,6 +196,7 @@ const el = {
 
   // 收服與徽章畫面
   captureTitle: document.getElementById('capture-title'),
+  captureVortex: document.getElementById('capture-vortex'),
   captureTargetSprite: document.getElementById('capture-target-sprite'),
   captureBossCanvas: document.getElementById('capture-boss-canvas'),
   captureBallWrap: document.getElementById('capture-ball-wrap'),
@@ -1269,13 +1270,14 @@ function enterCaptureScreen() {
   }
 
   el.captureTitle.textContent = `擊敗 ${bossStage.enemy.name}！`;
-  renderEnemyToCanvas(el.captureBossCanvas, gym.gymId, 3, 5);
+  renderEnemyToCanvas(el.captureBossCanvas, gym.gymId, 3, 4);
   el.captureTargetSprite.classList.remove('absorbed');
-  el.captureBallWrap.innerHTML = getSpiritBallSprite();
+  if (el.captureVortex) el.captureVortex.classList.add('hidden');
+  el.captureBallWrap.innerHTML = getSpiritGourdSprite(false);
   el.captureBallWrap.className = 'capture-ball-wrap hidden';
   el.captureStars.classList.add('hidden');
   el.captureMessage.textContent =
-    `「${bossStage.enemy.name}」已被削弱！點擊下方按鈕投擲「文靈球」收服它，並解鎖「${gym.element}」出戰屬性！`;
+    `「${bossStage.enemy.name}」已被削弱！點擊下方按鈕祭出「仙葫蘆」將其吸入收服，並解鎖「${gym.element}」出戰屬性！`;
 
   el.btnThrowBall.disabled = false;
   el.btnThrowBall.classList.remove('hidden');
@@ -1287,7 +1289,7 @@ function enterCaptureScreen() {
   const starNote = battle.masteryStars > 0 ? `・精通星 ★×${battle.masteryStars}` : '';
   el.awardAccuracySummary.textContent = `《${gym.title}》答對 ${battle.correctCount} / ${battle.totalQuestions} 題（${accuracy}%${starNote}）`;
 
-  // 只要完成對戰即先同步一次累積答對題數與答對率（投擲收服後會再同步最新徽章數）
+  // 只要完成對戰即先同步一次累積答對題數與答對率（收服後會再同步最新徽章數）
   syncScoreToLeaderboard(buildSyncPayload(gym)).catch(() => {});
 
   showScreen('capture');
@@ -1295,23 +1297,36 @@ function enterCaptureScreen() {
 
 function handleThrowSpiritBall() {
   const gym = battle.gym;
+  const bossStage = gym.stages[2] || gym.stages[gym.stages.length - 1];
   el.btnThrowBall.disabled = true;
   el.btnThrowBall.classList.add('hidden');
-  el.captureMessage.textContent = '投擲文靈球！搖晃中……';
 
+  // 階段 1：祭出開啟的仙葫蘆，釋放靈氣漩渦將異獸吸入葫蘆口
+  el.captureMessage.textContent = `祭出仙葫蘆！「${bossStage.enemy.name}」正化作靈光被吸入葫蘆之中……`;
+  if (el.captureVortex) el.captureVortex.classList.remove('hidden');
+  el.captureBallWrap.innerHTML = getSpiritGourdSprite(false);
+  el.captureBallWrap.className = 'capture-ball-wrap sucking';
   el.captureTargetSprite.classList.add('absorbed');
-  el.captureBallWrap.classList.remove('hidden');
-  el.captureBallWrap.classList.add('shaking');
+  audio.playEvolve();
 
-  audio.playBallShake(0.05);
-  audio.playBallShake(0.6);
-  audio.playBallShake(1.15);
+  // 階段 2：吸入完成，蓋上木塞封印震盪
+  setTimeout(() => {
+    if (el.captureVortex) el.captureVortex.classList.add('hidden');
+    el.captureBallWrap.innerHTML = getSpiritGourdSprite(true);
+    el.captureBallWrap.className = 'capture-ball-wrap shaking';
+    el.captureMessage.textContent = '蓋上葫蘆塞！靈氣震盪收伏中……';
 
+    audio.playBallShake(0.05);
+    audio.playBallShake(0.5);
+    audio.playBallShake(0.95);
+  }, 850);
+
+  // 階段 3：封印收服成功，頒發徽章並同步榮譽榜
   setTimeout(() => {
     el.captureBallWrap.classList.remove('shaking');
     el.captureBallWrap.classList.add('caught');
     el.captureStars.classList.remove('hidden');
-    el.captureMessage.textContent = `太好了！成功收服《${gym.title}》3 隻進化文靈，並解鎖「${gym.element}」屬性之力！`;
+    el.captureMessage.textContent = `收服成功！《${gym.title}》3 隻《山海經》文靈已收入仙葫蘆，並解鎖「${gym.element}」屬性之力！`;
 
     const wasHiddenUnlocked = isHiddenGymUnlocked();
     if (!progress.clearedGyms.includes(gym.gymId)) {
@@ -1327,7 +1342,7 @@ function handleThrowSpiritBall() {
 
     // 通關後自動同步戰績至榮譽榜
     triggerAutoSyncAfterClear(gym);
-  }, 1700);
+  }, 2200);
 }
 
 function getAverageBestAccuracy() {
@@ -1610,7 +1625,7 @@ function renderPokedex() {
       <p class="dex-sections-line">${
         unlocked
           ? `<strong>徽章：</strong>${escapeHtml(gym.badgeName)} ｜ <strong>分節（共 ${gym.totalQuestions} 題）：</strong>${escapeHtml(secSummary)}`
-          : '通關本道館並投擲文靈球後，即可點亮全部 3 階段彩色像素圖鑑。'
+          : '通關本道館並以仙葫蘆吸入收服後，即可點亮全部 3 階段彩色像素圖鑑。'
       }</p>
     `;
 

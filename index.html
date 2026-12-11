@@ -4,12 +4,12 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>中文小精寶｜文言文小精靈：DSE 十二道館</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='4' y='2' width='8' height='12' fill='%23141418'/%3E%3Crect x='2' y='4' width='12' height='8' fill='%23141418'/%3E%3Crect x='4' y='3' width='8' height='5' fill='%23dc2626'/%3E%3Crect x='3' y='4' width='10' height='4' fill='%23dc2626'/%3E%3Crect x='4' y='8' width='8' height='5' fill='%23f8fafc'/%3E%3Crect x='3' y='8' width='10' height='4' fill='%23f8fafc'/%3E%3Crect x='2' y='7' width='12' height='2' fill='%23141418'/%3E%3Crect x='6' y='6' width='4' height='4' fill='%23141418'/%3E%3Crect x='7' y='7' width='2' height='2' fill='%23facc15'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='6' y='1' width='4' height='2' fill='%2378350f'/%3E%3Crect x='4' y='3' width='8' height='4' fill='%23eab308'/%3E%3Crect x='5' y='7' width='6' height='2' fill='%23dc2626'/%3E%3Crect x='3' y='9' width='10' height='5' fill='%23eab308'/%3E%3Crect x='5' y='14' width='6' height='1' fill='%23b45309'/%3E%3C/svg%3E" />
   <meta name="description" content="將香港中學文憑試（DSE）中文科十二篇指定文言範文及隱藏跨篇章冠軍道館（共 827 題）轉化為復古像素風回合制對戰遊戲！" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=18" />
+  <link rel="stylesheet" href="./style.css?v=19" />
 </head>
 <body>
   <div class="console-shell">
@@ -364,6 +364,7 @@
           <h2 id="capture-title" class="capture-title">擊敗館主！</h2>
 
           <div class="capture-stage">
+            <div id="capture-vortex" class="capture-vortex hidden" aria-hidden="true"></div>
             <div id="capture-target-sprite" class="capture-target">
               <canvas id="capture-boss-canvas" class="pixel-canvas" aria-label="館主像素圖"></canvas>
             </div>
@@ -372,11 +373,11 @@
           </div>
 
           <p id="capture-message" class="capture-message">
-            文靈已被削弱！點擊下方按鈕投擲「文靈球」收服它，並領取道館徽章！
+            文靈已被削弱！點擊下方按鈕祭出「仙葫蘆」將其吸入收服，並領取道館徽章！
           </p>
 
           <button id="btn-throw-ball" class="pixel-btn pixel-btn-primary" type="button">
-            ● 投擲文靈球
+            ✦ 祭出仙葫蘆吸入收服
           </button>
 
           <div id="badge-award-panel" class="badge-award-panel hidden">
@@ -604,6 +605,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=18"></script>
+  <script type="module" src="./app.js?v=19"></script>
 </body>
 </html>

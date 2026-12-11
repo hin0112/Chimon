@@ -904,21 +904,44 @@ export function renderCompanionToCanvas(canvas, elementType = '儒家系') {
   SpriteEngine.renderSprite(canvas, spiritId, { frame: 0, scale: 2 });
 }
 
-const SPIRIT_BALL_GRID = [
-  '....KKKKKK....',
-  '..KKRRRRRRKK..',
-  '.KRRrRRRRRRRK.',
-  '.KRRrRRRRRRRK.',
-  'KRRRRRRRRRRRRK',
-  'KRRRRKKKKRRRRK',
-  'KKKKKWWWWKKKKK',
-  'KKKKKWGGWKKKKK',
-  'KWWWWKKKKWWWWK',
-  'KWWWWWWWWWWWWK',
-  '.KWWWWWWWWWWK.',
-  '.KWWggggggWWK.',
-  '..KKggggggKK..',
-  '....KKKKKK....'
+// 16×16 紫金仙葫蘆（開啟吸入狀態：拔去木塞，葫蘆口散發金青靈氣）
+const SPIRIT_GOURD_OPEN_GRID = [
+  '.....C.W.C......',
+  '....CCWWWCC.....',
+  '.....KKKKKK.....',
+  '....KKCWWCKK....',
+  '...KGGYGGGGGK...',
+  '...KGGYGGGGdK...',
+  '....KGGGGddK....',
+  '....KKRRRRKK....',
+  '...KGRRRRRRGK...',
+  '..KGGYGGGGGGdK..',
+  '..KGGYGGGGGGdK..',
+  '..KGGGGGGGGGddK.',
+  '..KGGGGGGGGddK..',
+  '...KGGGGGGddK...',
+  '....KKddddKK....',
+  '......KKKK......'
+];
+
+// 16×16 紫金仙葫蘆（封印收服狀態：塞上木塞，葫蘆腹閃耀金色靈印）
+const SPIRIT_GOURD_SEALED_GRID = [
+  '......KKKK......',
+  '.....KBBBBK.....',
+  '.....KKKKKK.....',
+  '....KKGGGGKK....',
+  '...KGGYGGGGGK...',
+  '...KGGYGGGGdK...',
+  '....KGGGGddK....',
+  '....KKRRRRKK....',
+  '...KGRRRRRRGK...',
+  '..KGGYGGGGGGdK..',
+  '..KGGYGGWWGGdK..',
+  '..KGGGGGWWGGddK.',
+  '..KGGGGGGGGddK..',
+  '...KGGGGGGddK...',
+  '....KKddddKK....',
+  '......KKKK......'
 ];
 
 const BADGE_GRID = [
@@ -963,13 +986,26 @@ function renderMiniSvg(rows, palette, ariaLabel, extraClass = '') {
   return `<svg class="pixel-svg ${extraClass}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" role="img" aria-label="${ariaLabel}" xmlns="http://www.w3.org/2000/svg">${rects.join('')}</svg>`;
 }
 
-export function getSpiritBallSprite() {
+export function getSpiritGourdSprite(sealed = false) {
   return renderMiniSvg(
-    SPIRIT_BALL_GRID,
-    { K: '#141418', R: '#dc2626', r: '#fca5a5', W: '#fbfaf2', g: '#cbd5e1', G: '#f59e0b' },
-    '文靈球像素圖示',
-    'sprite-ball'
+    sealed ? SPIRIT_GOURD_SEALED_GRID : SPIRIT_GOURD_OPEN_GRID,
+    {
+      K: '#141418',
+      G: '#eab308',
+      Y: '#fef08a',
+      d: '#b45309',
+      R: '#dc2626',
+      B: '#78350f',
+      C: '#38bdf8',
+      W: '#ffffff'
+    },
+    sealed ? '仙葫蘆（已收服封印）像素圖示' : '仙葫蘆（開啟吸入）像素圖示',
+    'sprite-gourd'
   );
+}
+
+export function getSpiritBallSprite(sealed = false) {
+  return getSpiritGourdSprite(sealed);
 }
 
 export function getBadgeSprite(elementType = '儒家系', label = '道館徽章') {
