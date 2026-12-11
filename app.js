@@ -2,12 +2,13 @@
 
 import { audio } from './audio.js?v=4';
 import {
+  SpriteEngine,
   renderEnemyToCanvas,
   renderPlayerToCanvas,
   renderCompanionToCanvas,
   getSpiritBallSprite,
   getBadgeSprite
-} from './js/sprites.js?v=3';
+} from './js/sprites.js?v=17';
 import {
   ELEMENT_LIST,
   getTypeEffectiveness,
@@ -29,13 +30,13 @@ const UNIT_NUM_ZH = ['零', '一', '二', '三', '四', '五', '六', '七', '�
 const BASE_UNLOCKED_ELEMENTS = ['儒家系', '山水系'];
 
 const TITLE_SHOWCASE_LIST = [
-  { gymId: 'hidden_cross', stage: 3, label: '隱藏冠軍・文言宗師' },
-  { gymId: 'lunren', stage: 3, label: '館主孔子・克己聖龍' },
-  { gymId: 'quanxue', stage: 3, label: '館主荀子・積土巨龍' },
-  { gymId: 'xiaoyao', stage: 3, label: '館主莊子・無何有鯤鵬' },
-  { gymId: 'yueyang', stage: 3, label: '館主范仲淹・先憂金鳳' },
-  { gymId: 'shisanshou', stage: 3, label: '館主詩聖杜甫・登樓鳳凰' },
-  { gymId: 'cisanshou', stage: 3, label: '館主稼軒・燈火闌珊靈' }
+  { gymId: 'hidden_cross', stage: 3, label: '#39 燭陰（燭龍）' },
+  { gymId: 'lunren', stage: 3, label: '#03 鳳凰' },
+  { gymId: 'yuwo', stage: 3, label: '#06 九尾狐' },
+  { gymId: 'xiaoyao', stage: 3, label: '#09 帝江' },
+  { gymId: 'quanxue', stage: 3, label: '#12 應龍' },
+  { gymId: 'lianpo', stage: 3, label: '#15 比翼鳥' },
+  { gymId: 'cisanshou', stage: 3, label: '#36 夔' }
 ];
 
 const ELEMENT_ATTACKS = {
@@ -156,6 +157,7 @@ const el = {
   enemyLevel: document.getElementById('enemy-level'),
   enemyElement: document.getElementById('enemy-element'),
   stageIndicator: document.getElementById('stage-indicator'),
+  bossAceBadge: document.getElementById('boss-ace-badge'),
   masteryStarsChip: document.getElementById('mastery-stars-chip'),
   enemyHpBar: document.getElementById('enemy-hp-bar'),
   enemySpriteBox: document.getElementById('enemy-sprite-box'),
@@ -541,7 +543,7 @@ function startTitleShowcase() {
 
   const renderCurrent = () => {
     const item = TITLE_SHOWCASE_LIST[titleShowcaseIndex % TITLE_SHOWCASE_LIST.length];
-    renderEnemyToCanvas(el.titleSpiritCanvas, item.gymId, item.stage, 6);
+    renderEnemyToCanvas(el.titleSpiritCanvas, item.gymId, item.stage, 4, true);
     el.titleSpiritLabel.textContent = item.label;
     triggerTempClass(el.titleSpiritCanvas, 'gb-spirit-slide', 400);
   };
@@ -558,12 +560,16 @@ function stopTitleShowcase() {
     clearInterval(titleShowcaseTimer);
     titleShowcaseTimer = null;
   }
+  SpriteEngine.stopIdleAnimation(el.titleSpiritCanvas);
 }
 
 function showScreen(name) {
   stopTypewriter();
   if (name !== 'title') {
     stopTitleShowcase();
+  }
+  if (name !== 'battle' && el.enemyCanvas) {
+    SpriteEngine.stopIdleAnimation(el.enemyCanvas);
   }
   Object.entries(el.screens).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
@@ -865,17 +871,21 @@ function getCurrentQuestion() {
 function loadStageEnemy(playEvolutionAnim = false) {
   const stage = getCurrentStage();
   const enemy = stage.enemy;
+  const spirit = SpriteEngine.getSpiritByGymStage(battle.gym.gymId, stage.stage);
   battle.enemyHp = 100;
   battle.stageCorrectCount = 0;
   battle.stageEarlyKoAwarded = false;
 
-  el.enemyName.textContent = enemy.name;
+  el.enemyName.textContent = `${spirit.code} ${spirit.name}`;
   el.enemyLevel.textContent = `LV.${enemy.level}`;
   el.enemyElement.textContent = enemy.element;
   el.enemyElement.setAttribute('data-el', enemy.element);
-  el.stageIndicator.textContent = `第 ${battle.stageIndex + 1}/${battle.runStages.length} 關`;
+  el.stageIndicator.textContent = `${spirit.role} ${battle.stageIndex + 1}/${battle.runStages.length}`;
+  if (el.bossAceBadge) {
+    el.bossAceBadge.classList.toggle('hidden', !stage.isBoss);
+  }
 
-  renderEnemyToCanvas(el.enemyCanvas, battle.gym.gymId, stage.stage);
+  renderEnemyToCanvas(el.enemyCanvas, battle.gym.gymId, stage.stage, 4, true);
 
   el.enemySpriteBox.classList.remove('anim-enemy-faint', 'anim-evolve', 'boss-size', 'boss-aura', 'anim-glitch');
   el.enemySpriteBox.classList.toggle('boss-size', Boolean(stage.isBoss));
@@ -1105,7 +1115,7 @@ function handleOptionSelect(selectedIndex) {
     playElementVfx(el.vfxCanvas, battle.activeElement);
     triggerTempClass(el.playerSpriteBox, 'anim-player-attack', 340);
     triggerTempClass(el.attackFlash, 'active', 380);
-    triggerTempClass(el.enemySpriteBox, 'anim-enemy-hit', 480);
+    triggerTempClass(el.enemyCanvas, 'anim-hit-flash', 170);
 
     updateHpBar(el.enemyHpBar, battle.enemyHp);
     updatePlayerStatusUI();
@@ -1616,14 +1626,22 @@ function renderPokedex() {
       const item = document.createElement('div');
       item.className = 'evo-item';
 
+      const spirit = SpriteEngine.getSpiritByGymStage(gym.gymId, st.stage);
       const canvas = document.createElement('canvas');
-      canvas.className = `dex-evo-canvas ${st.stage === 3 ? 'is-boss' : ''} ${unlocked ? '' : 'dex-canvas-locked'}`;
+      canvas.className = `dex-evo-canvas ${st.stage === 3 ? 'is-boss' : ''}`;
       canvas.dataset.spriteGym = gym.gymId;
       canvas.dataset.spriteStage = String(st.stage);
-      renderEnemyToCanvas(canvas, gym.gymId, st.stage, st.stage === 3 ? 4 : 5);
+      canvas.dataset.spiritId = String(spirit.id);
+      SpriteEngine.renderSprite(canvas, spirit.id, {
+        frame: 0,
+        silhouette: !unlocked,
+        scale: 3
+      });
 
       const label = document.createElement('span');
-      label.textContent = unlocked ? `Lv.${st.enemy.level} ${st.enemy.name}` : `Lv.${st.enemy.level} ？？？`;
+      label.textContent = unlocked
+        ? `${spirit.code} ${spirit.name}（${spirit.role}）`
+        : `${spirit.code} ？？？`;
 
       item.appendChild(canvas);
       item.appendChild(label);
@@ -2104,7 +2122,7 @@ async function init() {
   bindEvents();
 
   try {
-    const res = await fetch('./data/dse_chinese_gyms.json?v=8');
+    const res = await fetch('./data/dse_chinese_gyms.json?v=17');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     worldData = await res.json();
     allGyms = (worldData.gyms || []).map(normalizeGym);
