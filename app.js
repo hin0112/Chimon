@@ -16,6 +16,7 @@ import {
 } from './js/vfx.js?v=3';
 import { exportMistakesAsTxt, exportMistakesAsPng } from './export.js?v=3';
 import { POKEDEX_NOTES } from './js/pokedex_notes.js?v=5';
+import { SHANHAI_LORE } from './js/shanhai_lore.js?v=18';
 import {
   loadStudentProfile,
   saveStudentProfile,
@@ -1647,6 +1648,60 @@ function renderPokedex() {
       item.appendChild(label);
       evoRow.appendChild(item);
     });
+
+    // 收服後（或老師預覽模式下）顯示道館三隻《山海經》怪獸文靈介紹
+    if (unlocked) {
+      const spiritDetails = document.createElement('details');
+      spiritDetails.className = 'dex-study-details dex-spirit-details';
+      if (caughtGymsCount <= 2 && !teacherPreviewMode) {
+        spiritDetails.open = true;
+      }
+
+      const spiritSummary = document.createElement('summary');
+      spiritSummary.className = 'dex-study-summary dex-spirit-summary';
+      spiritSummary.textContent = '🐉 文靈介紹（道館三隻《山海經》怪獸）';
+      spiritDetails.appendChild(spiritSummary);
+
+      const spiritBody = document.createElement('div');
+      spiritBody.className = 'dex-study-body dex-spirit-list';
+
+      gym.stages.forEach((st) => {
+        const spirit = SpriteEngine.getSpiritByGymStage(gym.gymId, st.stage);
+        const lore = SHANHAI_LORE[spirit.id];
+        if (!lore) return;
+
+        const item = document.createElement('div');
+        item.className = `dex-spirit-item ${spirit.isBoss ? 'is-boss' : ''}`;
+
+        const thumb = document.createElement('canvas');
+        thumb.className = 'dex-spirit-thumb';
+        SpriteEngine.renderSprite(thumb, spirit.id, {
+          frame: 0,
+          silhouette: false,
+          scale: 2
+        });
+
+        const info = document.createElement('div');
+        info.className = 'dex-spirit-info';
+        info.innerHTML = `
+          <div class="dex-spirit-head">
+            <span class="dex-spirit-name">${escapeHtml(spirit.code)} ${escapeHtml(spirit.name)}</span>
+            <span class="dex-spirit-role ${spirit.isBoss ? 'boss' : ''}">${spirit.isBoss ? '★ 道館王牌' : escapeHtml(spirit.role)}</span>
+            <span class="dex-spirit-source">${escapeHtml(lore.source)}</span>
+          </div>
+          <p class="dex-spirit-desc"><strong>外觀特徵：</strong>${escapeHtml(lore.appearance)}</p>
+          <p class="dex-spirit-desc"><strong>山海傳說：</strong>${escapeHtml(lore.myth)}</p>
+          <p class="dex-spirit-theme"><strong>課文意象：</strong>${escapeHtml(lore.themeLink)}</p>
+        `;
+
+        item.appendChild(thumb);
+        item.appendChild(info);
+        spiritBody.appendChild(item);
+      });
+
+      spiritDetails.appendChild(spiritBody);
+      card.appendChild(spiritDetails);
+    }
 
     // 收服後（或老師預覽模式下）顯示完整的 DSE 課文總結精讀
     const note = POKEDEX_NOTES[gym.gymId];

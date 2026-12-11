@@ -2727,6 +2727,130 @@ body {
   color: #78350f;
 }
 
+/* ==================== 文靈圖鑑：山海經三怪獸文靈介紹 ==================== */
+.dex-spirit-details {
+  margin-top: 6px;
+}
+
+.dex-spirit-summary {
+  background: #0f766e;
+}
+
+.dex-spirit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dex-spirit-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #ffffff;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 rgba(20, 20, 24, 0.14);
+}
+
+.dex-spirit-item.is-boss {
+  background: #fffbeb;
+  border-color: #b45309;
+}
+
+.dex-spirit-thumb {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #f1f5f9;
+  border: 2px solid #cbd5e1;
+  padding: 2px;
+}
+
+.dex-spirit-item.is-boss .dex-spirit-thumb {
+  width: 72px;
+  height: 72px;
+  background: #fef3c7;
+  border-color: #d97706;
+}
+
+.dex-spirit-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dex-spirit-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dex-spirit-name {
+  font-family: var(--font-pixel-zh);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.dex-spirit-role {
+  font-family: var(--font-pixel-zh);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border: 1.5px solid var(--ink);
+  background: #e2e8f0;
+  color: var(--ink);
+}
+
+.dex-spirit-role.boss {
+  background: #facc15;
+  color: #78350f;
+  border-color: #b45309;
+}
+
+.dex-spirit-source {
+  font-size: 0.74rem;
+  color: #0f766e;
+  font-weight: 700;
+}
+
+.dex-spirit-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #1e293b;
+}
+
+.dex-spirit-theme {
+  margin: 2px 0 0;
+  padding: 4px 7px;
+  background: #f0fdfa;
+  border-left: 3px solid #0d9488;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #115e59;
+}
+
+@media (max-width: 480px) {
+  .dex-spirit-item {
+    gap: 8px;
+    padding: 7px 8px;
+  }
+  .dex-spirit-thumb {
+    width: 54px;
+    height: 54px;
+  }
+  .dex-spirit-item.is-boss .dex-spirit-thumb {
+    width: 60px;
+    height: 60px;
+  }
+}
+
 /* ==================== 榮譽榜與同步提示 ==================== */
 .pixel-btn-gold {
   background: #ca8a04;
