@@ -221,12 +221,52 @@ export const SHANHAI_SPIRITS = [
     id: 39, code: '#39', name: '燭陰（燭龍）', gymId: 'hidden_cross', stage: 3, role: '王牌', isBoss: true, gridSize: 36,
     archetype: 'serpent', palette: ['#DC2626', '#FACC15', '#FFFFFF', '#18181B'],
     features: { sunWheel: true, humanFace: true, beamEye: true, heads: 1 }
+  },
+
+  // 道館 14：《山海終極試煉》— 模式一：跨篇章大亂鬥（#40–#42）
+  {
+    id: 40, code: '#40', name: '駁', gymId: 'hidden_abyss', subMode: 'chaos', stage: 1, role: '大亂鬥前鋒', isBoss: false, gridSize: 36,
+    archetype: 'quadruped', palette: ['#F8FAFC', '#18181B', '#38BDF8', '#94A3B8'],
+    features: { bodyShape: 'horse', sawFangs: true, tigerClaws: true, tails: 1, tailStyle: 'blackWhip', drumWaves: true }
+  },
+  {
+    id: 41, code: '#41', name: '蠱雕', gymId: 'hidden_abyss', subMode: 'chaos', stage: 2, role: '大亂鬥中堅', isBoss: false, gridSize: 36,
+    archetype: 'bird', palette: ['#78350F', '#FACC15', '#DC2626', '#FEF3C7'],
+    features: { goatHorns: true, sonicRings: true, wings: 2, fierceTalons: true }
+  },
+  {
+    id: 42, code: '#42', name: '鴸', gymId: 'hidden_abyss', subMode: 'chaos', stage: 3, role: '大亂鬥王牌', isBoss: true, gridSize: 36,
+    archetype: 'bird', palette: ['#0F766E', '#FDBA74', '#FDE047', '#1E293B'],
+    features: { owl: true, handWings: true, wings: 2, glowEyes: true }
+  },
+
+  // 道館 14：《山海終極試煉》— 模式二：零容錯死亡模式（#43–#45）
+  {
+    id: 43, code: '#43', name: '欽原', gymId: 'hidden_abyss', subMode: 'death', stage: 1, role: '死亡前鋒', isBoss: false, gridSize: 36,
+    archetype: 'bird', palette: ['#EAB308', '#18181B', '#A855F7', '#F8FAFC'],
+    features: { wasp: true, fourWings: true, stinger: true }
+  },
+  {
+    id: 44, code: '#44', name: '蜚', gymId: 'hidden_abyss', subMode: 'death', stage: 2, role: '死亡中堅', isBoss: false, gridSize: 36,
+    archetype: 'quadruped', palette: ['#1F2937', '#F8FAFC', '#DC2626', '#10B981'],
+    features: { bodyShape: 'ox', whiteHeadCyclops: true, snakeTail: true, tailColor: 3 }
+  },
+  {
+    id: 45, code: '#45', name: '三足烏', gymId: 'hidden_abyss', subMode: 'death', stage: 3, role: '終極王牌', isBoss: true, gridSize: 36,
+    archetype: 'bird', palette: ['#F59E0B', '#DC2626', '#FFFFFF', '#78350F'],
+    features: { sunCrow: true, threeLegs: true, sunBackdrop: true, wings: 2, sparkles: true }
   }
 ];
 
 export const SHANHAI_BY_ID = Object.fromEntries(SHANHAI_SPIRITS.map((s) => [s.id, s]));
 
-export function getSpiritByGymStage(gymId, stage) {
+export function getSpiritByGymStage(gymId, stage, subMode = null) {
+  if (subMode) {
+    const exact = SHANHAI_SPIRITS.find(
+      (s) => s.gymId === gymId && s.subMode === subMode && s.stage === Number(stage)
+    );
+    if (exact) return exact;
+  }
   return (
     SHANHAI_SPIRITS.find((s) => s.gymId === gymId && s.stage === Number(stage)) ||
     SHANHAI_SPIRITS[0]

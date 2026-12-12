@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=24" />
+  <link rel="stylesheet" href="./style.css?v=27" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
@@ -48,7 +48,7 @@
             <span class="gb-brand-pill">Antigravity</span>
             <div class="gb-right-brand">
               <div class="gb-gb-wordmark">GAME BOY<span class="gb-reg">®</span></div>
-              <div class="gb-gb-sub">13 道館・39 隻山海小精靈</div>
+              <div class="gb-gb-sub">14 道館・45 隻山海小精靈</div>
               <div class="gb-gb-sub">DSE 十二範文版</div>
             </div>
           </div>
@@ -103,18 +103,14 @@
           <!-- 經典 Game Boy 開始選單／Google 學校帳戶登入關卡 -->
           <div class="gb-press-start-banner pixel-num">★ PRESS START ★</div>
 
-          <!-- 步驟 1：Sign in with Google（限 @blcwc.edu.hk 學校電郵） -->
+          <!-- 步驟 1：Sign in with Google（限 @blcwc.edu.hk 學校電郵，必須經 Google 官方驗證） -->
           <div id="title-google-gate" class="gb-google-gate">
             <div class="gb-google-title">🔐 本校 Google 帳戶登入（限 @blcwc.edu.hk）</div>
-            <p class="gb-google-sub">請使用學校 Google 帳戶登入以驗證身份並同步榮譽榜紀錄。</p>
+            <p class="gb-google-sub">請點擊下方按鈕前往 Google 登入介面，以本校 Google 帳戶驗證身份並自動記錄登入電郵。</p>
             <div id="google-signin-btn-wrap" class="gb-google-btn-wrap"></div>
-            <form id="google-demo-form" class="gb-google-demo-form hidden" novalidate>
-              <p class="gb-google-demo-hint">⚙ 尚未於 sync.js 填入 GOOGLE_CLIENT_ID（本地測試用：請輸入 @blcwc.edu.hk 電郵）</p>
-              <div class="gb-google-demo-row">
-                <input id="google-demo-email" class="pixel-input" type="email" placeholder="例如 s202601@blcwc.edu.hk" aria-label="本校電郵" autocomplete="email" />
-                <button id="btn-google-demo-login" class="pixel-mini-btn lb-save-btn" type="submit">登入</button>
-              </div>
-            </form>
+            <p id="google-config-hint" class="gb-google-demo-hint hidden">
+              ⚙ 管理員提示：請於 <code>sync.js</code> 填入 Google Cloud OAuth 2.0 <code>GOOGLE_CLIENT_ID</code> 即可啟用正式「Sign in with Google」按鈕。
+            </p>
             <p id="title-google-error" class="gb-login-error hidden" role="alert"></p>
           </div>
 
@@ -245,6 +241,15 @@
           </div>
         </div>
 
+        <!-- 單元十四 終極隱藏道館（通關道館 1–13 後解鎖並置於首頁地圖頂部！） -->
+        <div id="hidden-gym-14-top-wrap" class="hidden">
+          <div class="map-section-head">
+            <h2 class="map-section-title">🔥 道館 14：山海終極試煉（已解鎖）</h2>
+            <span id="hidden-14-top-hint" class="map-section-hint">大亂鬥（90 秒・#40–#42）｜死亡模式（零容錯・#43–#45）</span>
+          </div>
+          <div id="hidden-gym-14-top-slot" class="hidden-gym-slot" aria-label="道館14：山海終極試煉"></div>
+        </div>
+
         <!-- 單元一至單元十二 主道館大地圖 -->
         <div class="map-section-head">
           <h2 class="map-section-title">◆ 十二大指定範文道館</h2>
@@ -259,12 +264,14 @@
         </div>
         <div id="hidden-gym-slot" class="hidden-gym-slot" aria-label="隱藏冠軍道館"></div>
 
-        <!-- 單元十四 終極隱藏道館（無盡山海殿：大亂鬥／死亡模式） -->
-        <div class="map-section-head">
-          <h2 class="map-section-title">💀 第 14 隱藏道館・無盡山海殿</h2>
-          <span id="hidden-14-status-hint" class="map-section-hint">大亂鬥（60 題）｜死亡模式（全題庫・3 枝自動傷藥）</span>
+        <!-- 單元十四 未解鎖進度卡（解鎖後移至頂部） -->
+        <div id="hidden-gym-14-bottom-wrap">
+          <div class="map-section-head">
+            <h2 class="map-section-title">💀 道館 14：山海終極試煉</h2>
+            <span id="hidden-14-status-hint" class="map-section-hint">通關道館 1 至道館 13 後解鎖</span>
+          </div>
+          <div id="hidden-gym-14-slot" class="hidden-gym-slot" aria-label="第十四隱藏道館"></div>
         </div>
-        <div id="hidden-gym-14-slot" class="hidden-gym-slot" aria-label="第十四隱藏道館"></div>
       </section>
 
       <!-- ==================== 畫面 B：回合制戰鬥畫面 ==================== -->
@@ -314,6 +321,7 @@
               <div class="status-head">
                 <span class="entity-name">文言訓練家</span>
                 <span id="combo-badge" class="combo-badge pixel-num">COMBO 0</span>
+                <span id="battle-timer-badge" class="battle-timer-badge hidden" aria-live="polite">⏱ 90s</span>
               </div>
               <div class="player-el-row">
                 <button id="btn-switch-element" class="el-switch-btn" type="button" title="點擊切換出戰屬性">
@@ -433,20 +441,23 @@
         </div>
       </section>
 
-      <!-- ==================== 畫面 D：全 39 隻山海小精靈像素圖鑑 ==================== -->
+      <!-- ==================== 畫面 D：全 45 隻山海小精靈像素圖鑑 ==================== -->
       <section id="screen-pokedex" class="screen screen-pokedex" aria-label="山海小精靈圖鑑">
         <div class="pokedex-header pixel-box-sm">
           <div>
-            <span class="pokedex-id pixel-num">SHANHAI DEX・39 SPIRITS</span>
-            <h2 id="pokedex-secret-title" class="pokedex-title" title="連點 5 下切換老師預覽模式">山海小精靈圖鑑（全 39 隻）</h2>
+            <span class="pokedex-id pixel-num">SHANHAI DEX・45 SPIRITS</span>
+            <h2 id="pokedex-secret-title" class="pokedex-title" title="連點 5 下切換老師預覽模式">山海小精靈圖鑑（全 45 隻）</h2>
           </div>
-          <span id="pokedex-count-pill" class="type-badge">已收服 0 / 39</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+            <button id="btn-toggle-shiny" class="shiny-toggle-btn hidden" type="button" aria-pressed="false">✨ 鎏金異色：關</button>
+            <span id="pokedex-count-pill" class="type-badge">已收服 0 / 45</span>
+          </div>
         </div>
 
         <!-- 老師預覽模式橫幅＋9 大屬性粒子特效測試台（連點標題 5 下開啟） -->
         <div id="teacher-vfx-lab" class="teacher-vfx-lab pixel-box hidden">
           <div class="teacher-lab-head">
-            <span class="teacher-badge">🔓 老師預覽模式已開啟（全 39 隻原圖已解鎖）</span>
+            <span class="teacher-badge">🔓 老師預覽模式已開啟（全 45 隻原圖已解鎖）</span>
             <button id="btn-exit-teacher" class="pixel-mini-btn" type="button">關閉預覽</button>
           </div>
           <p class="picker-desc">點擊以下九大屬性按鈕，即時預覽 8-bit 粒子招式特效：</p>
@@ -633,6 +644,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=24"></script>
+  <script type="module" src="./app.js?v=27"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@ import {
   renderCompanionToCanvas,
   getSpiritGourdSprite,
   getBadgeSprite
-} from './js/sprites.js?v=19';
+} from './js/sprites.js?v=27';
 import {
   ELEMENT_LIST,
   getTypeEffectiveness,
@@ -16,7 +16,7 @@ import {
 } from './js/vfx.js?v=3';
 import { exportMistakesAsTxt, exportMistakesAsPng } from './export.js?v=3';
 import { POKEDEX_NOTES } from './js/pokedex_notes.js?v=5';
-import { SHANHAI_LORE } from './js/shanhai_lore.js?v=18';
+import { SHANHAI_LORE } from './js/shanhai_lore.js?v=27';
 import {
   GOOGLE_CLIENT_ID,
   ALLOWED_EMAIL_DOMAIN,
@@ -30,7 +30,7 @@ import {
   hasStudentProfile,
   fetchLeaderboard,
   syncScoreToLeaderboard
-} from './sync.js?v=24';
+} from './sync.js?v=26';
 import {
   validateStudentName,
   validateStudentProfile,
@@ -134,8 +134,7 @@ const el = {
   titleSpiritLabel: document.getElementById('title-spirit-label'),
   titleGoogleGate: document.getElementById('title-google-gate'),
   googleSigninBtnWrap: document.getElementById('google-signin-btn-wrap'),
-  googleDemoForm: document.getElementById('google-demo-form'),
-  googleDemoEmail: document.getElementById('google-demo-email'),
+  googleConfigHint: document.getElementById('google-config-hint'),
   titleGoogleError: document.getElementById('title-google-error'),
   titleGoogleBadge: document.getElementById('title-google-badge'),
   titleGoogleEmail: document.getElementById('title-google-email'),
@@ -170,6 +169,9 @@ const el = {
   gymMapGrid: document.getElementById('gym-map-grid'),
   hiddenStatusHint: document.getElementById('hidden-status-hint'),
   hiddenGymSlot: document.getElementById('hidden-gym-slot'),
+  hiddenGym14TopWrap: document.getElementById('hidden-gym-14-top-wrap'),
+  hiddenGym14TopSlot: document.getElementById('hidden-gym-14-top-slot'),
+  hiddenGym14BottomWrap: document.getElementById('hidden-gym-14-bottom-wrap'),
   hidden14StatusHint: document.getElementById('hidden-14-status-hint'),
   hiddenGym14Slot: document.getElementById('hidden-gym-14-slot'),
 
@@ -192,6 +194,7 @@ const el = {
   playerHpBar: document.getElementById('player-hp-bar'),
   playerHpText: document.getElementById('player-hp-text'),
   comboBadge: document.getElementById('combo-badge'),
+  battleTimerBadge: document.getElementById('battle-timer-badge'),
   btnSwitchElement: document.getElementById('btn-switch-element'),
   playerElementBadge: document.getElementById('player-element-badge'),
   elementMatchupPill: document.getElementById('element-matchup-pill'),
@@ -242,6 +245,7 @@ const el = {
   // 圖鑑畫面
   pokedexSecretTitle: document.getElementById('pokedex-secret-title'),
   pokedexCountPill: document.getElementById('pokedex-count-pill'),
+  btnToggleShiny: document.getElementById('btn-toggle-shiny'),
   teacherVfxLab: document.getElementById('teacher-vfx-lab'),
   btnExitTeacher: document.getElementById('btn-exit-teacher'),
   teacherVfxButtons: document.getElementById('teacher-vfx-buttons'),
@@ -490,25 +494,70 @@ function buildDrillStages(gym, sectionName = null, randomized = false) {
   return grouped;
 }
 
-// ==================== 第 14 隱藏道館（無盡山海殿：大亂鬥 60 題 / 死亡模式全題庫） ====================
-function buildAbyssGym() {
-  const hiddenBase = allGyms.find((g) => g.isHidden) || allGyms[allGyms.length - 1];
+// ==================== 第 14 隱藏道館：《山海終極試煉》（#40–#42 大亂鬥 / #43–#45 零容錯死亡模式） ====================
+function buildAbyssGym(subMode = 'chaos') {
+  const mainQuestions = allGyms.filter((g) => !g.isHidden).flatMap((g) => g.questions);
   const allQuestions = allGyms.flatMap((g) => g.questions);
+  const isDeath = subMode === 'death';
+
+  const chaosStages = [
+    {
+      stage: 1,
+      isBoss: false,
+      spiritId: 40,
+      enemy: { name: '駁', element: '傳說系', level: 80, attackName: '戰鼓雷蹄' }
+    },
+    {
+      stage: 2,
+      isBoss: false,
+      spiritId: 41,
+      enemy: { name: '蠱雕', element: '傳說系', level: 85, attackName: '啼音幻惑' }
+    },
+    {
+      stage: 3,
+      isBoss: true,
+      spiritId: 42,
+      enemy: { name: '鴸', element: '傳說系', level: 90, attackName: '五指幽爪' }
+    }
+  ];
+
+  const deathStages = [
+    {
+      stage: 1,
+      isBoss: false,
+      spiritId: 43,
+      enemy: { name: '欽原', element: '傳說系', level: 92, attackName: '劇毒蜂針' }
+    },
+    {
+      stage: 2,
+      isBoss: false,
+      spiritId: 44,
+      enemy: { name: '蜚', element: '傳說系', level: 96, attackName: '赤瞳疫尾' }
+    },
+    {
+      stage: 3,
+      isBoss: true,
+      spiritId: 45,
+      enemy: { name: '三足烏', element: '傳說系', level: 100, attackName: '赤日焚天' }
+    }
+  ];
+
   return {
     gymId: 'hidden_abyss',
-    spriteGymId: 'hidden_cross',
+    spriteGymId: 'hidden_abyss',
+    subMode,
     unit: 14,
     isHidden: true,
     isAbyss: true,
-    title: '無盡山海殿',
-    shortName: '無盡山海殿',
-    author: '全 13 道館跨篇終極題庫',
+    title: isDeath ? '山海終極試煉・死亡模式' : '山海終極試煉・跨篇章大亂鬥',
+    shortName: '山海終極試煉',
+    author: isDeath ? '零容錯 6 連勝（#43–#45）' : '90 秒跨篇章輪替戰（#40–#42）',
     element: '傳說系',
-    badgeName: '無盡山海徽章',
-    totalQuestions: allQuestions.length,
-    stages: hiddenBase.stages,
+    badgeName: isDeath ? '「文淵狀元」赤金篆印' : '山海大亂鬥徽章',
+    totalQuestions: isDeath ? allQuestions.length : mainQuestions.length,
+    stages: isDeath ? deathStages : chaosStages,
     sections: [],
-    questions: allQuestions
+    questions: isDeath ? allQuestions : mainQuestions
   };
 }
 
@@ -521,6 +570,10 @@ function defaultProgress() {
     totalCorrect: 0,
     activeElement: '儒家系',
     hiddenUnlockedNotified: false,
+    clearedChaos14: false,
+    clearedDeath14: false,
+    shinyUnlocked: false,
+    shinyEnabled: false,
     lastFullDrillReport: null
   };
 }
@@ -530,7 +583,7 @@ function loadProgress() {
     const raw = localStorage.getItem(PROGRESS_STORAGE_KEY);
     if (!raw) return defaultProgress();
     const parsed = JSON.parse(raw);
-    return {
+    const merged = {
       clearedGyms: Array.isArray(parsed.clearedGyms) ? parsed.clearedGyms : [],
       bestAccuracyByGym:
         parsed.bestAccuracyByGym && typeof parsed.bestAccuracyByGym === 'object'
@@ -543,8 +596,14 @@ function loadProgress() {
       totalCorrect: typeof parsed.totalCorrect === 'number' ? parsed.totalCorrect : 0,
       activeElement: parsed.activeElement || '儒家系',
       hiddenUnlockedNotified: Boolean(parsed.hiddenUnlockedNotified),
+      clearedChaos14: Boolean(parsed.clearedChaos14),
+      clearedDeath14: Boolean(parsed.clearedDeath14),
+      shinyUnlocked: Boolean(parsed.shinyUnlocked),
+      shinyEnabled: Boolean(parsed.shinyEnabled),
       lastFullDrillReport: parsed.lastFullDrillReport || null
     };
+    SpriteEngine.setShinyMode(merged.shinyEnabled);
+    return merged;
   } catch {
     return defaultProgress();
   }
@@ -619,13 +678,12 @@ let googleGisRendered = false;
 function initGoogleSignInGate() {
   const clientId = String(GOOGLE_CLIENT_ID || '').trim();
   if (!clientId) {
-    // 尚未設定真實 GOOGLE_CLIENT_ID 時，顯示本地測試用 @blcwc.edu.hk 登入欄
     el.googleSigninBtnWrap.innerHTML = '';
-    el.googleDemoForm.classList.remove('hidden');
+    if (el.googleConfigHint) el.googleConfigHint.classList.remove('hidden');
     return;
   }
 
-  el.googleDemoForm.classList.add('hidden');
+  if (el.googleConfigHint) el.googleConfigHint.classList.add('hidden');
   if (googleGisRendered) return;
 
   const tryRender = () => {
@@ -665,14 +723,15 @@ function initGoogleSignInGate() {
 }
 
 function syncTitleAuthUI(forceEdit = false) {
+  const requireGoogleAuth = Boolean(String(GOOGLE_CLIENT_ID || '').trim());
   const googleAuth = loadGoogleAuth();
   const googleAuthed = hasValidGoogleAuth(googleAuth);
 
-  // 步驟 1：尚未通過本校 Google 帳戶（@blcwc.edu.hk）登入前，鎖住後續表單與開始選單
-  el.titleGoogleGate.classList.toggle('hidden', googleAuthed);
-  el.titleGoogleBadge.classList.toggle('hidden', !googleAuthed);
+  // 若已設定 GOOGLE_CLIENT_ID，須先通過本校 Google 帳戶（@blcwc.edu.hk）登入；未設定時直接略過以便本機／試玩
+  el.titleGoogleGate.classList.toggle('hidden', !requireGoogleAuth || googleAuthed);
+  el.titleGoogleBadge.classList.toggle('hidden', !requireGoogleAuth || !googleAuthed);
 
-  if (!googleAuthed) {
+  if (requireGoogleAuth && !googleAuthed) {
     el.titleLoginCard.classList.add('hidden');
     el.titleWelcomeBar.classList.add('hidden');
     el.titleMenu.classList.add('hidden');
@@ -681,7 +740,9 @@ function syncTitleAuthUI(forceEdit = false) {
   }
 
   el.titleGoogleError.classList.add('hidden');
-  el.titleGoogleEmail.textContent = `📧 ${googleAuth.email}`;
+  if (googleAuthed) {
+    el.titleGoogleEmail.textContent = `📧 ${googleAuth.email}`;
+  }
 
   // 步驟 2：班別／學號／姓名報到
   const profile = loadStudentProfile();
@@ -741,8 +802,11 @@ function showScreen(name) {
   if (name !== 'title') {
     stopTitleShowcase();
   }
-  if (name !== 'battle' && el.enemyCanvas) {
-    SpriteEngine.stopIdleAnimation(el.enemyCanvas);
+  if (name !== 'battle') {
+    stopBattleTimer();
+    if (el.enemyCanvas) {
+      SpriteEngine.stopIdleAnimation(el.enemyCanvas);
+    }
   }
   Object.entries(el.screens).forEach(([key, node]) => {
     node.classList.toggle('active', key === name);
@@ -750,13 +814,17 @@ function showScreen(name) {
 
   if (name === 'battle' && battle.gym) {
     const modeTag =
-      battle.mode === 'death'
-        ? '死亡模式'
-        : battle.mode === 'drill'
-          ? battle.sectionLabel
-            ? `特訓・${battle.sectionLabel}`
-            : '全題庫特訓'
-          : '道館挑戰';
+      battle.mode === 'abyss_death'
+        ? '零容錯死亡模式'
+        : battle.mode === 'abyss_chaos'
+          ? '跨篇章大亂鬥（90s）'
+          : battle.mode === 'death'
+            ? '死亡模式'
+            : battle.mode === 'drill'
+              ? battle.sectionLabel
+                ? `特訓・${battle.sectionLabel}`
+                : '全題庫特訓'
+              : '道館挑戰';
     el.topScreenLabel.textContent = `《${battle.gym.shortName}》${modeTag}`;
   } else {
     el.topScreenLabel.textContent = SCREEN_LABELS[name] || '中文小精寶';
@@ -950,66 +1018,119 @@ function renderHiddenGymCard(clearedMain, totalMain) {
   renderHiddenGym14(true, clearedMain, totalMain, pct);
 }
 
-function renderHiddenGym14(unlocked, clearedMain, totalMain, pct) {
-  if (!el.hiddenGym14Slot) return;
-  const abyssGym = buildAbyssGym();
-  const canEnter = unlocked || teacherPreviewMode;
-  const bestAcc = progress.bestAccuracyByGym[abyssGym.gymId];
-  const accText = typeof bestAcc === 'number' ? `最高 ${bestAcc}%` : '最高 --%';
+let activeAbyssTab = 'chaos';
 
-  if (!canEnter) {
-    el.hidden14StatusHint.textContent = `需集齊 12 枚主道館徽章解鎖（進度：${clearedMain} / ${totalMain}）`;
+function isGym14Unlocked() {
+  const hidden13 = allGyms.find((g) => g.isHidden);
+  return isHiddenGymUnlocked() && Boolean(hidden13 && progress.clearedGyms.includes(hidden13.gymId));
+}
+
+function renderHiddenGym14(_unused, clearedMain, totalMain, pct) {
+  if (!el.hiddenGym14Slot || !el.hiddenGym14TopSlot) return;
+  const unlocked14 = isGym14Unlocked() || teacherPreviewMode;
+  const hidden13Cleared = Boolean(
+    allGyms.find((g) => g.isHidden && progress.clearedGyms.includes(g.gymId))
+  );
+  const clearedTotal13 = clearedMain + (hidden13Cleared ? 1 : 0);
+  const pct13 = Math.min(100, Math.round((clearedTotal13 / 13) * 100));
+
+  el.hiddenGym14TopWrap.classList.toggle('hidden', !unlocked14);
+  el.hiddenGym14BottomWrap.classList.toggle('hidden', unlocked14);
+
+  if (!unlocked14) {
+    el.hidden14StatusHint.textContent = `需通關道館 1 至道館 13 解鎖（進度：${clearedTotal13} / 13）`;
     el.hiddenGym14Slot.innerHTML = `
       <div class="hidden-card-locked pixel-box" data-hidden-14-locked="true">
         <div class="hidden-locked-row">
           <div class="hidden-silhouette" id="hidden-14-sil-slot"></div>
           <div>
-            <h3 class="hidden-locked-title">？？？第 14 隱藏道館・無盡山海殿</h3>
-            <p class="hidden-locked-desc">需集齊 12 枚主道館徽章解鎖！解鎖後開放「大亂鬥（隨機 60 題）」及「死亡模式（全題庫 ${abyssGym.totalQuestions} 題・僅 3 枝自動文言傷藥）」。</p>
+            <h3 class="hidden-locked-title">？？？道館 14：山海終極試煉</h3>
+            <p class="hidden-locked-desc">通關道館 1 至道館 13 後於首頁地圖頂部解鎖！內建「跨篇章大亂鬥（90 秒・#40–#42）」及「零容錯死亡模式（1 格血・#43–#45）」雙挑戰。</p>
           </div>
         </div>
-        <div class="unlock-progress-track" role="progressbar" aria-valuenow="${clearedMain}" aria-valuemin="0" aria-valuemax="${totalMain}">
-          <div class="unlock-progress-fill" style="width: ${pct}%"></div>
+        <div class="unlock-progress-track" role="progressbar" aria-valuenow="${clearedTotal13}" aria-valuemin="0" aria-valuemax="13">
+          <div class="unlock-progress-fill" style="width: ${pct13}%"></div>
         </div>
       </div>
     `;
     const sil14 = el.hiddenGym14Slot.querySelector('#hidden-14-sil-slot');
-    if (sil14) sil14.appendChild(makeCanvasBox((c) => renderEnemyToCanvas(c, 'hidden_cross', 2, 3)));
+    if (sil14) {
+      sil14.appendChild(
+        makeCanvasBox((c) => SpriteEngine.renderSprite(c, 45, { frame: 0, silhouette: true, scale: 3 }))
+      );
+    }
     return;
   }
 
-  el.hidden14StatusHint.textContent = `★ 已解鎖！全題庫共 ${abyssGym.totalQuestions} 題`;
-  el.hiddenGym14Slot.innerHTML = `
+  const isChaos = activeAbyssTab === 'chaos';
+  const rosterIds = isChaos ? [40, 41, 42] : [43, 44, 45];
+  const clearedTag =
+    progress.clearedDeath14
+      ? '<span class="seal-award-chip">印・文淵狀元</span>'
+      : progress.clearedChaos14
+        ? '<span class="gym-acc-pill has-score">大亂鬥已通關</span>'
+        : '<span class="stage-chip">尚未制霸</span>';
+
+  el.hiddenGym14TopSlot.innerHTML = `
     <article class="hidden-card-unlocked abyss-card-unlocked pixel-box" data-gym-id="hidden_abyss">
       <div class="gym-card-top">
         <div class="gym-card-meta">
-          <span class="unit-tag">第 14 道館・終極試煉</span>
+          <span class="unit-tag">道館 14・山海終極試煉</span>
           <span class="type-badge" data-el="傳說系">傳說系</span>
-          <span class="gym-acc-pill ${typeof bestAcc === 'number' ? 'has-score' : ''}">${accText}</span>
+          ${clearedTag}
         </div>
-        <div class="gym-badge-icon ${progress.clearedGyms.includes('hidden_abyss') ? '' : 'locked'}" title="無盡山海徽章">
-          ${getBadgeSprite('傳說系', '無盡山海徽章')}
-        </div>
-      </div>
-      <div class="hidden-card-body">
-        <div class="hidden-boss-preview" id="hidden-14-boss-slot"></div>
-        <div style="flex:1">
-          <h3 class="gym-card-title">無盡山海殿・大亂鬥與死亡試煉</h3>
-          <p class="picker-desc">「大亂鬥」從全 13 道館題庫隨機抽 60 題（規則同一般全題庫特訓）；「死亡模式」全題庫 ${abyssGym.totalQuestions} 題隨機順序，僅有 3 枝文言傷藥（血量歸零自動觸發），無其他補血！</p>
+        <div class="gym-badge-icon ${progress.clearedDeath14 ? '' : 'locked'}" title="「文淵狀元」赤金篆印">
+          ${getBadgeSprite('傳說系', '「文淵狀元」赤金篆印')}
         </div>
       </div>
-      <div class="gym-card-actions">
-        <button class="pixel-btn pixel-btn-chaos btn-abyss-chaos" type="button">
-          🎲 大亂鬥（隨機 60 題）
+
+      <div class="abyss-mode-tabs" role="tablist" aria-label="道館 14 模式選擇">
+        <button class="abyss-mode-tab ${isChaos ? 'active' : ''}" type="button" data-abyss-tab="chaos">
+          🎲 模式一：跨篇章大亂鬥
         </button>
-        <button class="pixel-btn pixel-btn-death btn-abyss-death" type="button">
-          💀 死亡模式（全 ${abyssGym.totalQuestions} 題・3 傷藥）
+        <button class="abyss-mode-tab ${!isChaos ? 'active' : ''}" type="button" data-abyss-tab="death">
+          💀 模式二：零容錯死亡模式
         </button>
+      </div>
+
+      <div class="abyss-mode-panel">
+        <div class="abyss-roster-row" id="abyss-roster-row"></div>
+        ${
+          isChaos
+            ? `<p class="picker-desc"><strong>90 秒限時輪替戰：</strong>隨機混合全部 12 篇範文題目（共 6 題），每答對 2 題觸發煙霧輪換 <strong>#40 駁 → #41 蠱雕 → #42 鴸</strong>！</p>
+               <button class="pixel-btn pixel-btn-chaos btn-abyss-chaos" type="button">
+                 ⚔️ 開始跨篇章大亂鬥（90 秒・迎戰 #40–#42）
+               </button>`
+            : `<p class="picker-desc"><strong>公開試零容錯高壓試煉：</strong>禁用所有補血與道具，<strong>血量鎖定 1 格（答錯任何 1 題即敗）</strong>！連續答對 6 題擊敗 <strong>#43 欽原 → #44 蜚 → #45 三足烏</strong>，獲頒「文淵狀元」赤金篆印並解鎖全 45 隻鎏金異色！</p>
+               <button class="pixel-btn pixel-btn-death btn-abyss-death" type="button">
+                 💀 開始零容錯死亡模式（1 HP・迎戰 #43–#45）
+               </button>`
+        }
       </div>
     </article>
   `;
-  const boss14 = el.hiddenGym14Slot.querySelector('#hidden-14-boss-slot');
-  if (boss14) boss14.appendChild(makeCanvasBox((c) => renderEnemyToCanvas(c, 'hidden_cross', 3, 4)));
+
+  const rosterRow = el.hiddenGym14TopSlot.querySelector('#abyss-roster-row');
+  if (rosterRow) {
+    rosterIds.forEach((id, idx) => {
+      if (idx > 0) {
+        const arr = document.createElement('span');
+        arr.className = 'evo-arrow';
+        arr.textContent = '▶';
+        rosterRow.appendChild(arr);
+      }
+      const sp = SpriteEngine.getSpiritById(id);
+      const chip = document.createElement('div');
+      chip.className = 'abyss-roster-chip';
+      const cv = document.createElement('canvas');
+      SpriteEngine.renderSprite(cv, id, { frame: 0, scale: 2 });
+      const lbl = document.createElement('span');
+      lbl.textContent = `${sp.code} ${sp.name}`;
+      chip.appendChild(cv);
+      chip.appendChild(lbl);
+      rosterRow.appendChild(chip);
+    });
+  }
 }
 
 function showHiddenUnlockModal() {
@@ -1065,9 +1186,48 @@ function openSectionPicker(gym) {
   el.modalSectionPicker.classList.remove('hidden');
 }
 
-// ==================== 畫面 B：回合制戰鬥（39 隻像素圖＋屬性相剋＋粒子特效） ====================
+let battleTimerInterval = null;
+let battleSecondsLeft = 0;
+
+function stopBattleTimer() {
+  if (battleTimerInterval) {
+    clearInterval(battleTimerInterval);
+    battleTimerInterval = null;
+  }
+  if (el.battleTimerBadge) {
+    el.battleTimerBadge.classList.add('hidden');
+    el.battleTimerBadge.classList.remove('is-urgent');
+  }
+}
+
+function startBattleTimer(seconds = 90) {
+  stopBattleTimer();
+  battleSecondsLeft = seconds;
+  if (!el.battleTimerBadge) return;
+  el.battleTimerBadge.textContent = `⏱ ${battleSecondsLeft}s`;
+  el.battleTimerBadge.classList.remove('hidden', 'is-urgent');
+
+  battleTimerInterval = setInterval(() => {
+    battleSecondsLeft--;
+    if (battleSecondsLeft <= 0) {
+      stopBattleTimer();
+      el.modalExplanation.classList.add('hidden');
+      battle.playerHp = 0;
+      enterDefeatScreen();
+      return;
+    }
+    el.battleTimerBadge.textContent = `⏱ ${battleSecondsLeft}s`;
+    el.battleTimerBadge.classList.toggle('is-urgent', battleSecondsLeft <= 15);
+    if (battleSecondsLeft === 15) {
+      audio.playLowHpAlert();
+    }
+  }, 1000);
+}
+
+// ==================== 畫面 B：回合制戰鬥（45 隻像素圖＋屬性相剋＋粒子特效） ====================
 function startBattle(gym, mode = 'challenge', sectionLabel = null, opts = {}) {
   audio.playClick();
+  stopBattleTimer();
   const unlockedEls = getUnlockedElements();
   const initialEl = unlockedEls.includes(progress.activeElement)
     ? progress.activeElement
@@ -1075,26 +1235,36 @@ function startBattle(gym, mode = 'challenge', sectionLabel = null, opts = {}) {
 
   battle.gym = gym;
   battle.mode = mode;
+  battle.subMode = gym.subMode || null;
   battle.sectionLabel = sectionLabel;
   battle.activeElement = initialEl;
-  battle.potions = mode === 'drill' || mode === 'death' ? 3 : 0;
+  battle.potions = mode === 'drill' ? 3 : 0;
   battle.masteryStars = 0;
   battle.stageEarlyKoAwarded = false;
-  if (Array.isArray(opts.customQuestions) && opts.customQuestions.length > 0) {
+
+  if (mode === 'abyss_chaos') {
+    const picked6 = shuffleArray(gym.questions).slice(0, 6);
+    battle.runStages = splitQuestionsAcrossStages(gym, picked6);
+  } else if (mode === 'abyss_death') {
+    const advPool = gym.questions.filter((q) => q.stage >= 2);
+    const pool = advPool.length >= 6 ? advPool : gym.questions;
+    const picked6 = shuffleArray(pool).slice(0, 6);
+    battle.runStages = splitQuestionsAcrossStages(gym, picked6);
+  } else if (Array.isArray(opts.customQuestions) && opts.customQuestions.length > 0) {
     battle.runStages = splitQuestionsAcrossStages(gym, opts.customQuestions);
-  } else if (mode === 'death') {
-    battle.runStages = splitQuestionsAcrossStages(gym, shuffleArray(gym.questions));
   } else if (mode === 'drill') {
     battle.runStages = buildDrillStages(gym, opts.randomized ? null : sectionLabel, Boolean(opts.randomized));
   } else {
     battle.runStages = buildChallengeStages(gym);
   }
+
   battle.stageIndex = 0;
   battle.questionIndexInStage = 0;
   battle.globalQuestionIndex = 0;
   battle.totalQuestions = battle.runStages.reduce((sum, s) => sum + s.questions.length, 0);
-  battle.playerHp = 100;
-  battle.maxPlayerHp = 100;
+  // 零容錯死亡模式鎖定 1 格血量，答錯任何一題立即判敗
+  battle.maxPlayerHp = mode === 'abyss_death' ? 1 : 100;
+  battle.playerHp = battle.maxPlayerHp;
   battle.enemyHp = 100;
   battle.stageCorrectCount = 0;
   battle.combo = 0;
@@ -1110,6 +1280,9 @@ function startBattle(gym, mode = 'challenge', sectionLabel = null, opts = {}) {
   el.modalExplanation.classList.add('hidden');
 
   showScreen('battle');
+  if (mode === 'abyss_chaos') {
+    startBattleTimer(90);
+  }
   loadStageEnemy(false);
   renderCurrentQuestion();
 }
@@ -1127,7 +1300,9 @@ function loadStageEnemy(playEvolutionAnim = false) {
   const stage = getCurrentStage();
   const enemy = stage.enemy;
   const spriteGymId = battle.gym.spriteGymId || battle.gym.gymId;
-  const spirit = SpriteEngine.getSpiritByGymStage(spriteGymId, stage.stage);
+  const spirit = stage.spiritId
+    ? SpriteEngine.getSpiritById(stage.spiritId)
+    : SpriteEngine.getSpiritByGymStage(spriteGymId, stage.stage, battle.subMode);
   battle.enemyHp = 100;
   battle.stageCorrectCount = 0;
   battle.stageEarlyKoAwarded = false;
@@ -1141,9 +1316,9 @@ function loadStageEnemy(playEvolutionAnim = false) {
     el.bossAceBadge.classList.toggle('hidden', !stage.isBoss);
   }
 
-  renderEnemyToCanvas(el.enemyCanvas, spriteGymId, stage.stage, 4, true);
+  SpriteEngine.startIdleAnimation(el.enemyCanvas, spirit.id, { scale: 4 });
 
-  el.enemySpriteBox.classList.remove('anim-enemy-faint', 'anim-evolve', 'boss-size', 'boss-aura', 'anim-glitch');
+  el.enemySpriteBox.classList.remove('anim-enemy-faint', 'anim-evolve', 'anim-smoke-switch', 'boss-size', 'boss-aura', 'anim-glitch');
   el.enemySpriteBox.classList.toggle('boss-size', Boolean(stage.isBoss));
   el.enemySpriteBox.classList.toggle('boss-aura', Boolean(stage.isBoss));
   el.enemySpriteBox.classList.toggle('anim-glitch', Boolean(battle.gym.isHidden));
@@ -1151,7 +1326,11 @@ function loadStageEnemy(playEvolutionAnim = false) {
 
   if (playEvolutionAnim) {
     audio.playEvolve();
-    triggerTempClass(el.enemySpriteBox, 'anim-evolve', 1220);
+    if (battle.mode === 'abyss_chaos') {
+      triggerTempClass(el.enemySpriteBox, 'anim-smoke-switch', 600);
+    } else {
+      triggerTempClass(el.enemySpriteBox, 'anim-evolve', 1220);
+    }
   }
 
   // 第 3 關館主 BOSS 或單元十三隱藏道館切換至終極 BOSS 戰鬥曲
@@ -1424,7 +1603,10 @@ function handleOptionSelect(selectedIndex) {
       explanation: expText
     });
 
-    let counterMsg = `${stage.enemy.name}使出「${stage.enemy.attackName}」反擊！訓練家失去 25 HP。`;
+    let counterMsg =
+      battle.mode === 'abyss_death'
+        ? `💀 零容錯死亡模式！${stage.enemy.name}使出「${stage.enemy.attackName}」致命一擊，1 格血量歸零，挑戰失敗！`
+        : `${stage.enemy.name}使出「${stage.enemy.attackName}」反擊！訓練家失去 25 HP。`;
 
     // 死亡模式：血量歸零時自動觸發 1 枝「文言傷藥」回復滿血（共 3 枝，不設其他補血）
     if (battle.mode === 'death' && battle.playerHp <= 0 && battle.potions > 0) {
@@ -1527,13 +1709,14 @@ function buildAndSaveDrillReport() {
 }
 
 function enterCaptureScreen() {
+  stopBattleTimer();
   audio.playStageClear();
   const gym = battle.gym;
   const bossStage = gym.stages[gym.stages.length - 1];
   const accuracy = Math.round((battle.correctCount / battle.totalQuestions) * 100);
   recordGymAccuracy(gym.gymId, accuracy);
 
-  if (battle.mode === 'drill' || battle.mode === 'death') {
+  if (battle.mode === 'drill' || battle.mode === 'abyss_chaos' || battle.mode === 'abyss_death') {
     const report = buildAndSaveDrillReport();
     el.btnCaptureReview.classList.remove('hidden');
     el.btnCaptureReview.textContent =
@@ -1545,7 +1728,11 @@ function enterCaptureScreen() {
   }
 
   el.captureTitle.textContent = `擊敗 ${bossStage.enemy.name}！`;
-  renderEnemyToCanvas(el.captureBossCanvas, gym.spriteGymId || gym.gymId, 3, 4);
+  if (bossStage.spiritId) {
+    SpriteEngine.renderSprite(el.captureBossCanvas, bossStage.spiritId, { frame: 0, scale: 4 });
+  } else {
+    renderEnemyToCanvas(el.captureBossCanvas, gym.spriteGymId || gym.gymId, 3, 4, false, battle.subMode);
+  }
   el.captureTargetSprite.classList.remove('absorbed');
   if (el.captureVortex) el.captureVortex.classList.add('hidden');
   el.captureBallWrap.innerHTML = getSpiritGourdSprite(false);
@@ -1601,7 +1788,19 @@ function handleThrowSpiritBall() {
     el.captureBallWrap.classList.remove('shaking');
     el.captureBallWrap.classList.add('caught');
     el.captureStars.classList.remove('hidden');
-    el.captureMessage.textContent = `收服成功！《${gym.title}》3 隻《山海經》山海小精靈已收入仙葫蘆，並解鎖「${gym.element}」屬性之力！`;
+
+    if (battle.mode === 'abyss_death') {
+      progress.clearedDeath14 = true;
+      progress.shinyUnlocked = true;
+      el.captureMessage.textContent =
+        '🔥 終極制霸！成功收服 #43 欽原・#44 蜚・#45 三足烏，獲頒「文淵狀元」赤金篆印並解鎖全 45 隻圖鑑【鎏金異色】！';
+    } else if (battle.mode === 'abyss_chaos') {
+      progress.clearedChaos14 = true;
+      el.captureMessage.textContent =
+        '✨ 限時制霸！成功於 90 秒內收服 #40 駁・#41 蠱雕・#42 鴸，全 3 隻大亂鬥異獸已收入圖鑑！';
+    } else {
+      el.captureMessage.textContent = `收服成功！《${gym.title}》3 隻《山海經》山海小精靈已收入仙葫蘆，並解鎖「${gym.element}」屬性之力！`;
+    }
 
     const wasHiddenUnlocked = isHiddenGymUnlocked();
     if (!progress.clearedGyms.includes(gym.gymId)) {
@@ -1868,10 +2067,21 @@ function renderTeacherVfxLab() {
 
 function renderPokedex() {
   const caughtGymsCount = allGyms.filter((g) => progress.clearedGyms.includes(g.gymId)).length;
-  const caughtSpirits = teacherPreviewMode ? allGyms.length * 3 : caughtGymsCount * 3;
+  const extraCaught = (progress.clearedChaos14 ? 3 : 0) + (progress.clearedDeath14 ? 3 : 0);
+  const totalSpirits = allGyms.length * 3 + 6;
+  const caughtSpirits = teacherPreviewMode ? totalSpirits : caughtGymsCount * 3 + extraCaught;
   el.pokedexCountPill.textContent = teacherPreviewMode
-    ? `預覽模式 39 / 39`
-    : `已收服 ${caughtSpirits} / ${allGyms.length * 3}`;
+    ? `預覽模式 ${totalSpirits} / ${totalSpirits}`
+    : `已收服 ${caughtSpirits} / ${totalSpirits}`;
+
+  const canUseShiny = Boolean(progress.shinyUnlocked || teacherPreviewMode);
+  if (el.btnToggleShiny) {
+    el.btnToggleShiny.classList.toggle('hidden', !canUseShiny);
+    const shinyOn = SpriteEngine.isShinyMode();
+    el.btnToggleShiny.classList.toggle('is-active', shinyOn);
+    el.btnToggleShiny.setAttribute('aria-pressed', String(shinyOn));
+    el.btnToggleShiny.textContent = shinyOn ? '✨ 鎏金異色：開' : '✨ 鎏金異色：關';
+  }
 
   renderTeacherVfxLab();
 
@@ -2038,6 +2248,113 @@ function renderPokedex() {
 
     el.pokedexList.appendChild(card);
   });
+
+  // ==================== No.014・第 14 隱藏道館《山海終極試煉》（#40–#45） ====================
+  const chaosUnlocked = teacherPreviewMode || progress.clearedChaos14;
+  const deathUnlocked = teacherPreviewMode || progress.clearedDeath14;
+  const card14 = document.createElement('article');
+  card14.className = `dex-gym-card pixel-box ${chaosUnlocked || deathUnlocked ? '' : 'locked'}`;
+  card14.dataset.dexGym = 'hidden_abyss';
+
+  card14.innerHTML = `
+    <div class="dex-card-head">
+      <div>
+        <span class="pokedex-id pixel-num">No.014・第 14 隱藏道館</span>
+        <h3 class="dex-card-title">山海終極試煉（大亂鬥 #40–#42・死亡模式 #43–#45）</h3>
+      </div>
+      <div class="gym-card-meta">
+        <span class="type-badge" data-el="傳說系">傳說系</span>
+        <span class="${deathUnlocked ? 'gym-acc-pill has-score' : 'stage-chip'}">${
+          deathUnlocked ? '文淵狀元制霸' : chaosUnlocked ? '大亂鬥已收服' : '剪影未解鎖'
+        }</span>
+      </div>
+    </div>
+    <div class="pokedex-evo-row" id="dex-abyss-chaos-row"></div>
+    <div class="pokedex-evo-row" id="dex-abyss-death-row"></div>
+    <p class="dex-sections-line">${
+      deathUnlocked
+        ? '<strong>榮譽：</strong>「文淵狀元」赤金篆印 ｜ 已解鎖全 45 隻【鎏金異色】限定配色！'
+        : '通關「跨篇章大亂鬥（90 秒）」收服 #40–#42；零失誤通關「死亡模式（1 格血）」收服 #43–#45 並解鎖【鎏金異色】！'
+    }</p>
+  `;
+
+  const renderRow14 = (container, ids, rowUnlocked) => {
+    ids.forEach((id, sIdx) => {
+      if (sIdx > 0) {
+        const arrow = document.createElement('span');
+        arrow.className = 'evo-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '▶';
+        container.appendChild(arrow);
+      }
+      const sp = SpriteEngine.getSpiritById(id);
+      const item = document.createElement('div');
+      item.className = 'evo-item';
+      const canvas = document.createElement('canvas');
+      canvas.className = `dex-evo-canvas ${sp.isBoss ? 'is-boss' : ''}`;
+      canvas.dataset.spiritId = String(sp.id);
+      SpriteEngine.renderSprite(canvas, sp.id, {
+        frame: 0,
+        silhouette: !rowUnlocked,
+        scale: 3
+      });
+      const label = document.createElement('span');
+      label.textContent = rowUnlocked
+        ? `${sp.code} ${sp.name}（${sp.role}）`
+        : `${sp.code} ？？？`;
+      item.appendChild(canvas);
+      item.appendChild(label);
+      container.appendChild(item);
+    });
+  };
+
+  renderRow14(card14.querySelector('#dex-abyss-chaos-row'), [40, 41, 42], chaosUnlocked);
+  renderRow14(card14.querySelector('#dex-abyss-death-row'), [43, 44, 45], deathUnlocked);
+
+  if (chaosUnlocked || deathUnlocked) {
+    const loreDetails = document.createElement('details');
+    loreDetails.className = 'dex-study-details dex-spirit-details';
+    const sum = document.createElement('summary');
+    sum.className = 'dex-study-summary dex-spirit-summary';
+    sum.textContent = '🐉 山海小精靈介紹（道館 14・六隻終極試煉異獸）';
+    loreDetails.appendChild(sum);
+
+    const listBody = document.createElement('div');
+    listBody.className = 'dex-study-body dex-spirit-list';
+    const visibleIds = [
+      ...(chaosUnlocked ? [40, 41, 42] : []),
+      ...(deathUnlocked ? [43, 44, 45] : [])
+    ];
+    visibleIds.forEach((id) => {
+      const sp = SpriteEngine.getSpiritById(id);
+      const lore = SHANHAI_LORE[id];
+      if (!lore) return;
+      const item = document.createElement('div');
+      item.className = `dex-spirit-item ${sp.isBoss ? 'is-boss' : ''}`;
+      const thumb = document.createElement('canvas');
+      thumb.className = 'dex-spirit-thumb';
+      SpriteEngine.renderSprite(thumb, id, { frame: 0, silhouette: false, scale: 2 });
+      const info = document.createElement('div');
+      info.className = 'dex-spirit-info';
+      info.innerHTML = `
+        <div class="dex-spirit-head">
+          <span class="dex-spirit-name">${escapeHtml(sp.code)} ${escapeHtml(sp.name)}</span>
+          <span class="dex-spirit-role ${sp.isBoss ? 'boss' : ''}">${sp.isBoss ? '★ 終極王牌' : escapeHtml(sp.role)}</span>
+          <span class="dex-spirit-source">${escapeHtml(lore.source)}</span>
+        </div>
+        <p class="dex-spirit-desc"><strong>外觀特徵：</strong>${escapeHtml(lore.appearance)}</p>
+        <p class="dex-spirit-desc"><strong>山海傳說：</strong>${escapeHtml(lore.myth)}</p>
+        <p class="dex-spirit-theme"><strong>課文意象：</strong>${escapeHtml(lore.themeLink)}</p>
+      `;
+      item.appendChild(thumb);
+      item.appendChild(info);
+      listBody.appendChild(item);
+    });
+    loreDetails.appendChild(listBody);
+    card14.appendChild(loreDetails);
+  }
+
+  el.pokedexList.appendChild(card14);
 }
 
 // ==================== 畫面 E：眼前一黑與錯題回顧 ====================
@@ -2262,38 +2579,43 @@ function bindEvents() {
   el.gymMapGrid.addEventListener('click', handleMapClick);
   el.hiddenGymSlot.addEventListener('click', handleMapClick);
 
+  const handleAbyssSlotClick = (e) => {
+    const tabBtn = e.target.closest('.abyss-mode-tab');
+    if (tabBtn) {
+      audio.playClick();
+      activeAbyssTab = tabBtn.dataset.abyssTab === 'death' ? 'death' : 'chaos';
+      renderHome();
+      return;
+    }
+    const chaosBtn = e.target.closest('.btn-abyss-chaos');
+    if (chaosBtn) {
+      const abyssGym = buildAbyssGym('chaos');
+      startBattle(abyssGym, 'abyss_chaos', '跨篇章大亂鬥');
+      return;
+    }
+    const deathBtn = e.target.closest('.btn-abyss-death');
+    if (deathBtn) {
+      const abyssGym = buildAbyssGym('death');
+      startBattle(abyssGym, 'abyss_death', '零容錯死亡模式');
+    }
+  };
+
+  if (el.hiddenGym14TopSlot) {
+    el.hiddenGym14TopSlot.addEventListener('click', handleAbyssSlotClick);
+  }
   if (el.hiddenGym14Slot) {
-    el.hiddenGym14Slot.addEventListener('click', (e) => {
-      const chaosBtn = e.target.closest('.btn-abyss-chaos');
-      if (chaosBtn) {
-        const abyssGym = buildAbyssGym();
-        const picked60 = shuffleArray(abyssGym.questions).slice(0, 60);
-        startBattle(abyssGym, 'drill', '無盡大亂鬥 60 題', { customQuestions: picked60 });
-        return;
-      }
-      const deathBtn = e.target.closest('.btn-abyss-death');
-      if (deathBtn) {
-        const abyssGym = buildAbyssGym();
-        startBattle(abyssGym, 'death', '死亡模式');
-      }
-    });
+    el.hiddenGym14Slot.addEventListener('click', handleAbyssSlotClick);
   }
 
-  if (el.googleDemoForm) {
-    el.googleDemoForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const email = el.googleDemoEmail.value.trim();
-      const res = saveGoogleAuth({ email, isLocalDemo: true });
-      if (!res.ok) {
-        audio.playWrong();
-        el.titleGoogleError.textContent = res.error;
-        el.titleGoogleError.classList.remove('hidden');
-        el.googleDemoEmail.focus();
-        return;
-      }
+  if (el.btnToggleShiny) {
+    el.btnToggleShiny.addEventListener('click', () => {
+      if (!progress.shinyUnlocked && !teacherPreviewMode) return;
       audio.playStageClear();
-      el.titleGoogleError.classList.add('hidden');
-      syncTitleAuthUI(false);
+      const next = !SpriteEngine.isShinyMode();
+      SpriteEngine.setShinyMode(next);
+      progress.shinyEnabled = next;
+      saveProgress();
+      renderPokedex();
     });
   }
 

@@ -250,13 +250,22 @@ export async function syncScoreToLeaderboard(payload) {
   }
 
   const googleAuth = loadGoogleAuth();
+  const requireGoogleAuth = Boolean(String(GOOGLE_CLIENT_ID || '').trim());
   const email = String(payload?.email || googleAuth.email || '').trim().toLowerCase();
-  if (!isAllowedSchoolEmail(email)) {
+  if (requireGoogleAuth && !isAllowedSchoolEmail(email)) {
     return {
       ok: false,
       synced: false,
       reason: 'INVALID_EMAIL',
       error: `請先以本校電郵（@${ALLOWED_EMAIL_DOMAIN}）登入 Google 帳戶`
+    };
+  }
+  if (email && !isAllowedSchoolEmail(email)) {
+    return {
+      ok: false,
+      synced: false,
+      reason: 'INVALID_EMAIL',
+      error: `只限本校電郵（@${ALLOWED_EMAIL_DOMAIN}）同步成績`
     };
   }
 

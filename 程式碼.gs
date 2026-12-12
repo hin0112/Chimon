@@ -1,11 +1,13 @@
 // ==================== Google Apps Script：山海小精靈・榮譽榜與教師端後端（程式碼.gs） ====================
 // 部署方式：部署 → 管理部署作業 → 編輯 → 版本選「新版本」→ 誰可以存取「所有人」→ 部署
 
-const SHEET_NAME = "山海小精靈成績紀錄";
+// 留空時自動讀取 Google Sheet 第一個工作表（保留你原本所有學生的舊紀錄！）
+// 若想指定某個分頁名稱，可直接填入分頁名（例如 "工作表1"）
+const SHEET_NAME = "";
 const TEACHER_PASSWORD = "24676672";
 const ALLOWED_EMAIL_DOMAIN = "blcwc.edu.hk";
 
-// 若已於 Google Cloud Console 設定 OAuth 2.0 網頁用戶端 ID，填入此處後端會自動向 Google 驗證 ID Token
+// 請填入 Google Cloud Console OAuth 2.0 網頁用戶端 ID，後端會向 Google 驗證登入憑證（ID Token）
 const GOOGLE_CLIENT_ID = "";
 
 const ALLOWED_CLASSES = [
@@ -32,18 +34,18 @@ const BANNED_WORDS = [
   "跳海", "跳軌", "die", "dead", "death", "suicide", "kill", "murder"
 ];
 
-const HEADERS = [
-  "最後更新時間",   // col 0 (A)
-  "班別",           // col 1 (B)
-  "學號",           // col 2 (C)
-  "姓名",           // col 3 (D)
-  "主道館徽章數",   // col 4 (E)
-  "隱藏道館",       // col 5 (F)
-  "平均答對率(%)",  // col 6 (G)
-  "累積答對總題數", // col 7 (H)
-  "登入電郵",       // col 8 (I)
-  "已通關道館JSON", // col 9 (J)
-  "各館答對率JSON"  // col 10 (K)
+const DEFAULT_HEADERS = [
+  "最後更新時間",   // col 0
+  "班別",           // col 1
+  "學號",           // col 2
+  "姓名",           // col 3
+  "主道館徽章數",   // col 4
+  "隱藏道館",       // col 5
+  "平均答對率(%)",  // col 6
+  "累積答對總題數", // col 7
+  "登入電郵",       // col 8
+  "已通關道館JSON", // col 9
+  "各館答對率JSON"  // col 10
 ];
 
 function jsonResponse(obj) {
@@ -52,21 +54,61 @@ function jsonResponse(obj) {
     .setMimeType(ContentService.MimeType.JSON);
 }
 
+/**
+ * 優先讀取你原本的第一個工作表（保留舊紀錄），避免誤開空白新分頁！
+ */
 function getOrCreateSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(SHEET_NAME);
+  let sheet = SHEET_NAME ? ss.getSheetByName(SHEET_NAME) : ss.getSheets()[0];
   if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAME);
-    sheet.appendRow(HEADERS);
+    sheet = ss.insertSheet(SHEET_NAME || "山海小精靈成績紀錄");
+    sheet.appendRow(DEFAULT_HEADERS);
     sheet.setFrozenRows(1);
     return sheet;
   }
-  // 確保舊表頭補上「累積答對總題數」與「登入電郵」欄位
   if (sheet.getLastRow() === 0) {
-    sheet.appendRow(HEADERS);
+    sheet.appendRow(DEFAULT_HEADERS);
     sheet.setFrozenRows(1);
   }
   return sheet;
+}
+
+/**
+ * 自動尋找或補齊「累積答對總題數」與「登入電郵」欄位（0-based index），完全兼容舊試算表結構！
+ */
+function ensureExtraColumns(sheet) {
+  const lastCol = Math.max(sheet.getLastColumn(), 7);
+  const headerRow = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(function (h) {
+    return String(h || "").trim();
+  });
+
+  let totalCorrectIdx = headerRow.indexOf("累積答對總題數");
+  if (totalCorrectIdx === -1) {
+    totalCorrectIdx = headerRow.length;
+    headerRow.push("累積答對總題數");
+    sheet.getRange(1, totalCorrectIdx + 1).setValue("累積答對總題數");
+  }
+
+  let emailIdx = headerRow.indexOf("登入電郵");
+  if (emailIdx === -1) {
+    emailIdx = headerRow.length;
+    headerRow.push("登入電郵");
+    sheet.getRange(1, emailIdx + 1).setValue("登入電郵");
+  }
+
+  let gymStatusIdx = headerRow.indexOf("已通關道館JSON");
+  let gymAccsIdx = headerRow.indexOf("各館答對率JSON");
+  // 兼容舊版第 21、22 欄（0-based 20, 21）
+  if (gymStatusIdx === -1 && headerRow.length > 20) gymStatusIdx = 20;
+  if (gymAccsIdx === -1 && headerRow.length > 21) gymAccsIdx = 21;
+
+  return {
+    totalCols: headerRow.length,
+    totalCorrectIdx: totalCorrectIdx,
+    emailIdx: emailIdx,
+    gymStatusIdx: gymStatusIdx,
+    gymAccsIdx: gymAccsIdx
+  };
 }
 
 function isAllowedSchoolEmail(rawEmail) {
@@ -75,16 +117,19 @@ function isAllowedSchoolEmail(rawEmail) {
   return email.endsWith("@" + ALLOWED_EMAIL_DOMAIN);
 }
 
-/**
- * 若有設定 GOOGLE_CLIENT_ID 且前端帶入 idToken，向 Google tokeninfo 驗證簽章與電郵網域
- */
 function verifyGoogleIdTokenIfNeeded(idToken, claimedEmail) {
   const email = String(claimedEmail || "").trim().toLowerCase();
+  if (!GOOGLE_CLIENT_ID) {
+    if (email && !isAllowedSchoolEmail(email)) {
+      return { ok: false, error: "只限本校電郵（@" + ALLOWED_EMAIL_DOMAIN + "）提交成績" };
+    }
+    return { ok: true, email: email };
+  }
   if (!isAllowedSchoolEmail(email)) {
     return { ok: false, error: "只限本校電郵（@" + ALLOWED_EMAIL_DOMAIN + "）提交成績" };
   }
-  if (!GOOGLE_CLIENT_ID || !idToken) {
-    return { ok: true, email: email };
+  if (!idToken) {
+    return { ok: false, error: "缺少 Google 官方登入憑證，請經「Sign in with Google」按鈕登入" };
   }
   try {
     const res = UrlFetchApp.fetch(
@@ -138,7 +183,7 @@ function isValidStudentRecord(className, classNo, name) {
 }
 
 /**
- * 處理 POST 請求：寫入／更新學生成績並記錄登入電郵
+ * 處理 POST 請求：寫入／更新學生成績並記錄登入電郵（完全兼容舊試算表欄位）
  */
 function doPost(e) {
   try {
@@ -149,14 +194,12 @@ function doPost(e) {
     const no = String(data.classNo || data.studentNo || "").trim().padStart(2, "0");
     const name = String(data.name || "").trim();
 
-    // 1. 驗證本校電郵（@blcwc.edu.hk）及 Google ID Token
     const authCheck = verifyGoogleIdTokenIfNeeded(data.idToken || "", data.email || "");
     if (!authCheck.ok) {
       return jsonResponse({ ok: false, error: authCheck.error });
     }
     const verifiedEmail = authCheck.email;
 
-    // 2. 驗證班別、學號、姓名格式及禁語過濾
     if (!isValidStudentRecord(cls, no, name)) {
       return jsonResponse({ ok: false, error: "學生班別、學號或姓名不合規，已拒絕寫入" });
     }
@@ -170,12 +213,12 @@ function doPost(e) {
     const nowStr = Utilities.formatDate(new Date(), "Asia/Hong_Kong", "yyyy-MM-dd HH:mm:ss");
 
     const sheet = getOrCreateSheet();
+    const cols = ensureExtraColumns(sheet);
     const rows = sheet.getDataRange().getValues();
 
-    // 優先以「登入電郵」比對同一學生，其次以「班別 + 學號 + 姓名」比對
     let targetRow = -1;
     for (let i = 1; i < rows.length; i++) {
-      const rEmail = String(rows[i][8] || "").trim().toLowerCase();
+      const rEmail = String(rows[i][cols.emailIdx] || "").trim().toLowerCase();
       const rCls = String(rows[i][1] || "").trim().toUpperCase();
       const rNo = String(rows[i][2] || "").trim().padStart(2, "0");
       const rName = String(rows[i][3] || "").trim();
@@ -185,26 +228,32 @@ function doPost(e) {
       }
     }
 
-    const rowValues = [
-      nowStr,
-      cls,
-      no,
-      name,
-      clearedCount,
-      hiddenCleared,
-      avgAcc,
-      totalCorrect,
-      verifiedEmail,
-      gymStatusJson,
-      gymAccsJson
-    ];
+    const rowValues =
+      targetRow > 0
+        ? rows[targetRow - 1].slice(0, cols.totalCols)
+        : new Array(cols.totalCols).fill("");
+    while (rowValues.length < cols.totalCols) rowValues.push("");
+
+    const prevBadges = targetRow > 0 ? Number(rowValues[4]) || 0 : 0;
+    const prevCorrect = targetRow > 0 ? Number(rowValues[cols.totalCorrectIdx]) || 0 : 0;
+
+    rowValues[0] = nowStr;
+    rowValues[1] = cls;
+    rowValues[2] = no;
+    rowValues[3] = name;
+    rowValues[4] = Math.max(prevBadges, clearedCount);
+    rowValues[5] = hiddenCleared;
+    rowValues[6] = avgAcc;
+    rowValues[cols.totalCorrectIdx] = Math.max(prevCorrect, totalCorrect);
+    rowValues[cols.emailIdx] = verifiedEmail;
+    if (cols.gymStatusIdx >= 0 && cols.gymStatusIdx < cols.totalCols) {
+      rowValues[cols.gymStatusIdx] = gymStatusJson;
+    }
+    if (cols.gymAccsIdx >= 0 && cols.gymAccsIdx < cols.totalCols) {
+      rowValues[cols.gymAccsIdx] = gymAccsJson;
+    }
 
     if (targetRow > 0) {
-      // 保留較高的累積答對題數與徽章數，避免多裝置覆蓋
-      const prevBadges = Number(rows[targetRow - 1][4]) || 0;
-      const prevCorrect = Number(rows[targetRow - 1][7]) || 0;
-      rowValues[4] = Math.max(prevBadges, clearedCount);
-      rowValues[7] = Math.max(prevCorrect, totalCorrect);
       sheet.getRange(targetRow, 1, 1, rowValues.length).setValues([rowValues]);
     } else {
       sheet.appendRow(rowValues);
@@ -218,17 +267,18 @@ function doPost(e) {
 
 /**
  * 處理 GET 請求：
- * 1. 公開榮譽榜：API_URL?mode=leaderboard&className=4A（不公開電郵以保障私隱）
- * 2. 教師模式：API_URL?pwd=24676672（完整回傳每位學生登入電郵與成績）
+ * 1. 公開榮譽榜：API_URL?mode=leaderboard&className=4A
+ * 2. 教師模式：API_URL?pwd=24676672
  */
 function doGet(e) {
   const params = (e && e.parameter) ? e.parameter : {};
+  const sheet = getOrCreateSheet();
+  const cols = ensureExtraColumns(sheet);
+  const rows = sheet.getDataRange().getValues();
 
   // === 模式 1：公開榮譽榜 ===
   if (params.mode === "leaderboard") {
     const filterClass = String(params.className || "").trim().toUpperCase();
-    const sheet = getOrCreateSheet();
-    const rows = sheet.getDataRange().getValues();
     const list = [];
 
     for (let i = 1; i < rows.length; i++) {
@@ -247,12 +297,11 @@ function doGet(e) {
         clearedCount: Number(r[4]) || 0,
         hiddenCleared: r[5] === "已通關",
         avgAcc: Number(r[6]) || 0,
-        totalCorrect: Number(r[7]) || 0,
+        totalCorrect: Number(r[cols.totalCorrectIdx]) || 0,
         updatedAt: String(r[0] || "")
       });
     }
 
-    // 排序規則：1. 主道館徽章數 → 2. 答對總題數 → 3. 平均答對率 → 4. 隱藏道館
     list.sort(function (a, b) {
       if (b.clearedCount !== a.clearedCount) return b.clearedCount - a.clearedCount;
       if (b.totalCorrect !== a.totalCorrect) return b.totalCorrect - a.totalCorrect;
@@ -268,13 +317,19 @@ function doGet(e) {
     return jsonResponse({ ok: false, error: "教師密碼錯誤" });
   }
 
-  const sheet = getOrCreateSheet();
-  const rows = sheet.getDataRange().getValues();
   const records = [];
-
   for (let i = 1; i < rows.length; i++) {
     const r = rows[i];
     if (!r[3]) continue;
+    let gymStatus = [];
+    let gymAccs = [];
+    try {
+      if (cols.gymStatusIdx >= 0) gymStatus = JSON.parse(r[cols.gymStatusIdx] || "[]");
+    } catch (err) {}
+    try {
+      if (cols.gymAccsIdx >= 0) gymAccs = JSON.parse(r[cols.gymAccsIdx] || "[]");
+    } catch (err) {}
+
     records.push({
       updatedAt: String(r[0] || ""),
       className: String(r[1] || ""),
@@ -283,10 +338,10 @@ function doGet(e) {
       clearedCount: Number(r[4]) || 0,
       hiddenCleared: r[5] === "已通關",
       avgAcc: Number(r[6]) || 0,
-      totalCorrect: Number(r[7]) || 0,
-      email: String(r[8] || ""),
-      gymStatus: JSON.parse(r[9] || "[]"),
-      gymAccs: JSON.parse(r[10] || "{}")
+      totalCorrect: Number(r[cols.totalCorrectIdx]) || 0,
+      email: String(r[cols.emailIdx] || ""),
+      gymStatus: gymStatus,
+      gymAccs: gymAccs
     });
   }
 

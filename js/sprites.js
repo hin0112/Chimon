@@ -1,12 +1,15 @@
-// js/sprites.js — 《山海經》39 隻異獸程序化復古像素繪圖引擎（SpriteEngine）
-// 雙階段渲染管線：階段一 32x32 / 36x36 幾何著色緩衝區 → 階段二 自動 1px #141418 深炭黑描邊
+// js/sprites.js — 《山海經》45 隻異獸程序化復古像素繪圖引擎（SpriteEngine）
+// 雙階段渲染管線：階段一 32x32 / 36x36 幾何著色緩衝區 → 階段二 自動 1px #141418 深炭黑描邊（支援鎏金異色 Shiny 濾鏡）
 
-import { SHANHAI_SPIRITS, SHANHAI_BY_ID, getSpiritByGymStage } from './shanhai_data.js?v=17';
+import { SHANHAI_SPIRITS, SHANHAI_BY_ID, getSpiritByGymStage } from './shanhai_data.js?v=27';
 
 const OUTLINE_COLOR = '#141418';
 const SILHOUETTE_COLOR = '#1E293B';
+// 通關死亡模式解鎖的「鎏金異色（Shiny）」限定四色盤：[赤金, 玄墨, 硃砂, 月白]
+const SHINY_PALETTE = ['#F59E0B', '#18181B', '#DC2626', '#F8FAFC'];
+let globalShinyMode = false;
 
-// 快取已生成的雙幀點陣（key: `${spiritId}_${frame}`）
+// 快取已生成的雙幀點陣（key: `${spiritId}_${frame}_${shiny ? 1 : 0}`）
 const frameCache = new Map();
 // 追蹤每個 canvas 的 500ms 待機計時器
 const idleTimers = new WeakMap();
@@ -718,35 +721,234 @@ function overlayBossParticles(grid, spirit, frame) {
   }
 }
 
-function buildSpiritFrame(spirit, frame = 0) {
-  const key = `${spirit.id}_${frame}`;
+// ==================== 第 14 隱藏道館：#40–#45 專屬 36×36 程序化像素繪製 ====================
+function drawAbyssSpirit(grid, spirit, frame) {
+  const [c0, c1, c2, c3] = spirit.palette;
+  const bob = frame === 1 ? -1 : 0;
+  const flap = frame === 1 ? -2 : 1;
+
+  if (spirit.id === 40) {
+    // #40 駁：雪白駿馬、鋸齒尖牙、墨黑虎爪、甩動黑尾、鼓聲青藍波紋
+    drawEllipse(grid, 19, 20 + bob, 8, 5, c0);
+    drawEllipse(grid, 19, 22 + bob, 6, 2, c3);
+    // 駿馬頸與頭（朝左 3/4）
+    fillRect(grid, 9, 11 + bob, 5, 8, c0);
+    drawEllipse(grid, 9, 11 + bob, 5, 4, c0);
+    fillRect(grid, 4, 11 + bob, 4, 3, c0);
+    // 尖耳與飄揚鬃毛
+    drawPixelLine(grid, 11, 6 + bob, 12, 8 + bob, c1);
+    drawPixelLine(grid, 13, 9 + bob, 15, 14 + bob, c1);
+    // 鋸齒狀尖牙與銳眼
+    setPx(grid, 8, 10 + bob, c1);
+    setPx(grid, 7, 10 + bob, c2);
+    setPx(grid, 5, 14 + bob, c3);
+    setPx(grid, 7, 14 + bob, c3);
+    // 四肢墨黑虎爪
+    fillRect(grid, 12, 24 + bob, 3, 6, c0);
+    fillRect(grid, 16, 24 + bob, 3, 6, c0);
+    fillRect(grid, 22, 24 + bob, 3, 6, c0);
+    fillRect(grid, 25, 24 + bob, 3, 5, c0);
+    fillRect(grid, 11, 29 + bob, 4, 3, c1);
+    fillRect(grid, 15, 29 + bob, 4, 3, c1);
+    fillRect(grid, 21, 29 + bob, 4, 3, c1);
+    fillRect(grid, 25, 28 + bob, 4, 3, c1);
+    // 甩動墨黑長尾
+    drawPixelLine(grid, 27, 19 + bob, 32, 14 + flap, c1);
+    drawPixelLine(grid, 27, 20 + bob, 33, 15 + flap, c1);
+    // 鼓聲波紋（青藍光弧）
+    const wOff = frame === 1 ? -1 : 0;
+    drawPixelLine(grid, 2 + wOff, 8, 2 + wOff, 14, c2);
+    drawPixelLine(grid, 31, 8 + wOff, 33, 10 + wOff, c2);
+    drawPixelLine(grid, 31, 22 - wOff, 33, 24 - wOff, c2);
+    return;
+  }
+
+  if (spirit.id === 41) {
+    // #41 蠱雕：暗褐巨雕、頭頂彎曲山羊角、張開雙翼與利爪、喙邊誘惑音波光圈
+    drawEllipse(grid, 18, 20 + bob, 7, 6, c0);
+    drawEllipse(grid, 17, 21 + bob, 4, 4, c3);
+    // 巨翼展開
+    drawPixelLine(grid, 18, 17 + bob, 31, 9 + flap, c0);
+    drawPixelLine(grid, 19, 19 + bob, 32, 13 + flap, c0);
+    drawPixelLine(grid, 20, 21 + bob, 30, 17 + flap, c1);
+    drawPixelLine(grid, 15, 17 + bob, 26, 7 + flap, c0);
+    // 頭部＋彎曲山羊角
+    drawEllipse(grid, 12, 12 + bob, 4, 4, c0);
+    drawPixelLine(grid, 12, 8 + bob, 15, 4 + bob, c1);
+    drawPixelLine(grid, 15, 4 + bob, 18, 6 + bob, c1);
+    drawPixelLine(grid, 10, 8 + bob, 12, 4 + bob, c3);
+    // 銳喙與紅眼
+    drawPixelLine(grid, 8, 12 + bob, 5, 14 + bob, c1);
+    setPx(grid, 10, 11 + bob, c2);
+    // 張開利爪
+    drawPixelLine(grid, 14, 26 + bob, 11, 31 + bob, c1);
+    drawPixelLine(grid, 15, 26 + bob, 15, 31 + bob, c1);
+    drawPixelLine(grid, 21, 26 + bob, 19, 31 + bob, c1);
+    drawPixelLine(grid, 22, 26 + bob, 24, 31 + bob, c1);
+    // 誘惑音波光圈（紅金閃動）
+    const r = frame === 1 ? 2 : 1;
+    setPx(grid, 3, 12 + bob, c2);
+    setPx(grid, 2, 14 + bob, c1);
+    setPx(grid, 3, 16 + bob, c2);
+    setPx(grid, 5 - r, 10 + bob, c1);
+    return;
+  }
+
+  if (spirit.id === 42) {
+    // #42 鴸：蒼青貓頭鷹、雙翼末端長出五指人手利爪、眼神銳利幽光
+    drawEllipse(grid, 18, 21 + bob, 7, 7, c0);
+    drawEllipse(grid, 17, 22 + bob, 4, 5, c3);
+    // 貓頭鷹圓頭與耳羽
+    drawEllipse(grid, 17, 11 + bob, 6, 5, c0);
+    drawPixelLine(grid, 12, 6 + bob, 13, 8 + bob, c3);
+    drawPixelLine(grid, 22, 6 + bob, 21, 8 + bob, c3);
+    // 銳利幽光雙眼與短喙
+    fillRect(grid, 13, 10 + bob, 2, 2, c2);
+    fillRect(grid, 18, 10 + bob, 2, 2, c2);
+    setPx(grid, 16, 13 + bob, c1);
+    // 左翼＋末端人類五指利爪
+    drawPixelLine(grid, 12, 19 + bob, 5, 16 + flap, c0);
+    drawPixelLine(grid, 12, 21 + bob, 6, 19 + flap, c0);
+    // 五指爪（膚橘 c1）
+    setPx(grid, 3, 14 + flap, c1);
+    setPx(grid, 2, 16 + flap, c1);
+    setPx(grid, 3, 18 + flap, c1);
+    setPx(grid, 4, 20 + flap, c1);
+    fillRect(grid, 4, 16 + flap, 2, 3, c1);
+    // 右翼＋五指利爪
+    drawPixelLine(grid, 24, 19 + bob, 30, 16 + flap, c0);
+    drawPixelLine(grid, 24, 21 + bob, 29, 19 + flap, c0);
+    setPx(grid, 32, 14 + flap, c1);
+    setPx(grid, 33, 16 + flap, c1);
+    setPx(grid, 32, 18 + flap, c1);
+    setPx(grid, 31, 20 + flap, c1);
+    fillRect(grid, 30, 16 + flap, 2, 3, c1);
+    // 雙足
+    fillRect(grid, 14, 28 + bob, 2, 4, c1);
+    fillRect(grid, 20, 28 + bob, 2, 4, c1);
+    return;
+  }
+
+  if (spirit.id === 43) {
+    // #43 欽原：巨型玄黑黃紋毒蜂、四片半透明銳翼高頻振動、紫紅劇毒尾針
+    // 四片半透明銳翼（高頻振動）
+    const wf = frame === 1 ? -3 : 2;
+    drawEllipse(grid, 15, 10 + wf, 5, 3, c3);
+    drawEllipse(grid, 22, 9 - wf, 6, 3, c3);
+    drawEllipse(grid, 13, 13 - wf, 4, 2, c3);
+    drawEllipse(grid, 24, 13 + wf, 4, 2, c3);
+    // 蜂腹（黃黑條紋）
+    drawEllipse(grid, 21, 22 + bob, 8, 5, c0);
+    fillRect(grid, 17, 18 + bob, 2, 9, c1);
+    fillRect(grid, 21, 18 + bob, 2, 9, c1);
+    fillRect(grid, 25, 19 + bob, 2, 7, c1);
+    // 胸與蜂頭（朝左）
+    drawEllipse(grid, 11, 18 + bob, 4, 4, c1);
+    setPx(grid, 9, 17 + bob, c2);
+    setPx(grid, 10, 17 + bob, c3);
+    // 觸角
+    drawPixelLine(grid, 9, 14 + bob, 6, 10 + bob, c1);
+    drawPixelLine(grid, 11, 14 + bob, 9, 9 + bob, c1);
+    // 紫紅劇毒尾針
+    drawPixelLine(grid, 29, 23 + bob, 33, 27 + bob, c2);
+    drawPixelLine(grid, 28, 24 + bob, 32, 28 + bob, c2);
+    if (frame === 1) {
+      setPx(grid, 34, 28 + bob, c3);
+      setPx(grid, 32, 30 + bob, c2);
+    }
+    return;
+  }
+
+  if (spirit.id === 44) {
+    // #44 蜚：龐大炭黑巨牛、雪白頭部中央一隻赤紅巨眼、青綠毒蛇尾
+    drawEllipse(grid, 20, 21 + bob, 9, 6, c0);
+    // 粗壯四足
+    fillRect(grid, 12, 26 + bob, 3, 6, c0);
+    fillRect(grid, 17, 26 + bob, 3, 6, c0);
+    fillRect(grid, 23, 26 + bob, 3, 6, c0);
+    fillRect(grid, 27, 25 + bob, 3, 6, c0);
+    // 雪白牛頭＋牛角
+    drawEllipse(grid, 10, 15 + bob, 6, 5, c1);
+    drawPixelLine(grid, 8, 10 + bob, 5, 6 + bob, c1);
+    drawPixelLine(grid, 12, 10 + bob, 14, 6 + bob, c1);
+    // 額頭中央赤紅巨眼
+    fillRect(grid, 7, 13 + bob, 4, 4, c2);
+    setPx(grid, 8, 14 + bob, c1);
+    // 青綠毒蛇尾（擺動）
+    drawPixelLine(grid, 28, 19 + bob, 32, 14 + flap, c3);
+    drawPixelLine(grid, 32, 14 + flap, 30, 10 + flap, c3);
+    fillRect(grid, 29, 8 + flap, 3, 3, c3);
+    setPx(grid, 29, 9 + flap, c2);
+    return;
+  }
+
+  if (spirit.id === 45) {
+    // #45 三足烏：華麗朱金神鳥、腹下三隻赤金鳥足、烈焰雙翼、身後純白烈日
+    // 純白烈日背景（雙幀閃耀光芒）
+    drawEllipse(grid, 18, 15, 11, 11, c2);
+    const ray = frame === 1 ? 1 : 0;
+    setPx(grid, 18, 2 + ray, c0);
+    setPx(grid, 18, 28 - ray, c0);
+    setPx(grid, 5 + ray, 15, c0);
+    setPx(grid, 31 - ray, 15, c0);
+    // 烈焰雙翼（赤金 c0 + 朱紅 c1）
+    drawPixelLine(grid, 16, 17 + bob, 4, 9 + flap, c1);
+    drawPixelLine(grid, 16, 19 + bob, 5, 13 + flap, c0);
+    drawPixelLine(grid, 16, 21 + bob, 7, 16 + flap, c1);
+    drawPixelLine(grid, 20, 17 + bob, 32, 9 + flap, c1);
+    drawPixelLine(grid, 20, 19 + bob, 31, 13 + flap, c0);
+    drawPixelLine(grid, 20, 21 + bob, 29, 16 + flap, c1);
+    // 朱金神鳥身軀與冠羽
+    drawEllipse(grid, 18, 19 + bob, 5, 6, c0);
+    drawEllipse(grid, 17, 12 + bob, 4, 4, c1);
+    drawPixelLine(grid, 17, 7 + bob, 19, 5 + bob, c0);
+    drawPixelLine(grid, 13, 12 + bob, 10, 13 + bob, c0);
+    setPx(grid, 15, 11 + bob, c2);
+    // 腹下三隻赤金鳥足（經典三足烏象徵！）
+    drawPixelLine(grid, 14, 25 + bob, 12, 31 + bob, c3);
+    drawPixelLine(grid, 18, 25 + bob, 18, 32 + bob, c3);
+    drawPixelLine(grid, 22, 25 + bob, 24, 31 + bob, c3);
+    fillRect(grid, 11, 31 + bob, 3, 2, c0);
+    fillRect(grid, 17, 32 + bob, 3, 2, c0);
+    fillRect(grid, 23, 31 + bob, 3, 2, c0);
+  }
+}
+
+function buildSpiritFrame(spirit, frame = 0, shiny = false) {
+  const key = `${spirit.id}_${frame}_${shiny ? 1 : 0}`;
   if (frameCache.has(key)) return frameCache.get(key);
 
-  const grid = createGrid(spirit.gridSize || 32);
-  switch (spirit.archetype) {
-    case 'quadruped':
-      drawQuadruped(grid, spirit, frame);
-      break;
-    case 'bird':
-      drawBird(grid, spirit, frame);
-      break;
-    case 'serpent':
-      drawSerpent(grid, spirit, frame);
-      break;
-    case 'fish':
-      drawFish(grid, spirit, frame);
-      break;
-    case 'giant':
-      drawGiant(grid, spirit, frame);
-      break;
-    case 'orb':
-    default:
-      drawOrb(grid, spirit, frame);
-      break;
+  const effectiveSpirit = shiny ? { ...spirit, palette: SHINY_PALETTE } : spirit;
+  const grid = createGrid(effectiveSpirit.gridSize || 32);
+
+  if (effectiveSpirit.id >= 40 && effectiveSpirit.id <= 45) {
+    drawAbyssSpirit(grid, effectiveSpirit, frame);
+  } else {
+    switch (effectiveSpirit.archetype) {
+      case 'quadruped':
+        drawQuadruped(grid, effectiveSpirit, frame);
+        break;
+      case 'bird':
+        drawBird(grid, effectiveSpirit, frame);
+        break;
+      case 'serpent':
+        drawSerpent(grid, effectiveSpirit, frame);
+        break;
+      case 'fish':
+        drawFish(grid, effectiveSpirit, frame);
+        break;
+      case 'giant':
+        drawGiant(grid, effectiveSpirit, frame);
+        break;
+      case 'orb':
+      default:
+        drawOrb(grid, effectiveSpirit, frame);
+        break;
+    }
   }
 
   const outlined = applyAutoOutline(grid);
-  overlayBossParticles(outlined, spirit, frame);
+  overlayBossParticles(outlined, effectiveSpirit, frame);
   frameCache.set(key, outlined);
   return outlined;
 }
@@ -776,27 +978,36 @@ function paintGridToCanvas(canvas, grid, scale = 4, silhouette = false) {
 // ==================== 公開 SpriteEngine API ====================
 export const SpriteEngine = {
   ALL_SHANHAI_SPIRITS: SHANHAI_SPIRITS,
+  SHINY_PALETTE,
+
+  setShinyMode(enabled) {
+    globalShinyMode = Boolean(enabled);
+  },
+
+  isShinyMode() {
+    return globalShinyMode;
+  },
 
   getSpiritById(spiritId) {
     return SHANHAI_BY_ID[Number(spiritId)] || SHANHAI_SPIRITS[0];
   },
 
-  getSpiritByGymStage(gymId, stage) {
-    return getSpiritByGymStage(gymId, stage);
+  getSpiritByGymStage(gymId, stage, subMode = null) {
+    return getSpiritByGymStage(gymId, stage, subMode);
   },
 
   /**
-   * 繪製指定山海經異獸（支援全彩 / #1E293B 未解鎖剪影 / 雙幀）
+   * 繪製指定山海經異獸（支援全彩 / 鎏金異色 Shiny / #1E293B 未解鎖剪影 / 雙幀）
    */
-  renderSprite(canvas, spiritId, { frame = 0, silhouette = false, scale = 4 } = {}) {
+  renderSprite(canvas, spiritId, { frame = 0, silhouette = false, scale = 4, shiny = globalShinyMode } = {}) {
     const spirit = this.getSpiritById(spiritId);
-    const grid = buildSpiritFrame(spirit, frame ? 1 : 0);
+    const grid = buildSpiritFrame(spirit, frame ? 1 : 0, Boolean(shiny));
     paintGridToCanvas(canvas, grid, scale, silhouette);
     return spirit;
   },
 
   renderByGymStage(canvas, gymId, stage, opts = {}) {
-    const spirit = this.getSpiritByGymStage(gymId, stage);
+    const spirit = this.getSpiritByGymStage(gymId, stage, opts.subMode || null);
     return this.renderSprite(canvas, spirit.id, opts);
   },
 
@@ -808,17 +1019,18 @@ export const SpriteEngine = {
     }
   },
 
-  startIdleAnimation(canvas, spiritId, { silhouette = false, scale = 4, intervalMs = 500 } = {}) {
+  startIdleAnimation(canvas, spiritId, { silhouette = false, scale = 4, intervalMs = 500, shiny = undefined } = {}) {
     this.stopIdleAnimation(canvas);
     let frame = 0;
-    this.renderSprite(canvas, spiritId, { frame, silhouette, scale });
+    const resolveShiny = () => (typeof shiny === 'boolean' ? shiny : globalShinyMode);
+    this.renderSprite(canvas, spiritId, { frame, silhouette, scale, shiny: resolveShiny() });
     const timer = setInterval(() => {
       if (!canvas.isConnected) {
         this.stopIdleAnimation(canvas);
         return;
       }
       frame = frame === 0 ? 1 : 0;
-      this.renderSprite(canvas, spiritId, { frame, silhouette, scale });
+      this.renderSprite(canvas, spiritId, { frame, silhouette, scale, shiny: resolveShiny() });
     }, intervalMs);
     idleTimers.set(canvas, timer);
   }
@@ -867,8 +1079,8 @@ const ELEMENT_COMPANION_ID = {
   傳說系: 39
 };
 
-export function renderEnemyToCanvas(canvas, gymId, stage, scale = 4, animated = false) {
-  const spirit = SpriteEngine.getSpiritByGymStage(gymId, stage);
+export function renderEnemyToCanvas(canvas, gymId, stage, scale = 4, animated = false, subMode = null) {
+  const spirit = SpriteEngine.getSpiritByGymStage(gymId, stage, subMode);
   if (animated) {
     SpriteEngine.startIdleAnimation(canvas, spirit.id, { scale });
   } else {

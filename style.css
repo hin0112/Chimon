@@ -3158,6 +3158,140 @@ body {
   font-weight: 700;
 }
 
+/* ==================== 第 14 道館：90 秒計時器、煙霧輪換與雙模式分頁 ==================== */
+.battle-timer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  background: #1e293b;
+  color: #fde047;
+  border: 2px solid #facc15;
+  font-family: var(--font-pixel-en);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.battle-timer-badge.is-urgent {
+  background: #991b1b;
+  color: #ffffff;
+  border-color: #fca5a5;
+  animation: timerPulse 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes timerPulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+.anim-smoke-switch {
+  animation: smokeTagSwitch 0.55s ease-in-out;
+}
+
+@keyframes smokeTagSwitch {
+  0% { filter: brightness(1); transform: scale(1); opacity: 1; }
+  40% { filter: brightness(2.6) contrast(0.3) blur(2px); transform: scale(1.25); opacity: 0.2; }
+  60% { filter: brightness(2.6) contrast(0.3) blur(2px); transform: scale(0.75); opacity: 0.2; }
+  100% { filter: brightness(1); transform: scale(1); opacity: 1; }
+}
+
+.abyss-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.abyss-mode-tab {
+  padding: 7px 8px;
+  font-family: var(--font-pixel-zh);
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 2px solid #94a3b8;
+  background: rgba(15, 23, 42, 0.75);
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.abyss-mode-tab.active[data-abyss-tab="chaos"] {
+  background: #6d28d9;
+  color: #ffffff;
+  border-color: #fde047;
+}
+
+.abyss-mode-tab.active[data-abyss-tab="death"] {
+  background: #991b1b;
+  color: #fef08a;
+  border-color: #fca5a5;
+}
+
+.abyss-mode-panel {
+  margin-top: 8px;
+  padding: 9px 10px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 2px solid rgba(250, 204, 21, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.abyss-roster-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.abyss-roster-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.72rem;
+  color: #fde047;
+}
+
+.abyss-roster-chip canvas {
+  width: 64px;
+  height: 64px;
+  image-rendering: pixelated;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px solid rgba(250, 204, 21, 0.4);
+}
+
+/* 鎏金異色切換按鈕與文淵狀元篆印 */
+.shiny-toggle-btn {
+  padding: 4px 10px;
+  font-family: var(--font-pixel-zh);
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 2px solid #b45309;
+  background: #fef3c7;
+  color: #78350f;
+  cursor: pointer;
+}
+
+.shiny-toggle-btn.is-active {
+  background: linear-gradient(135deg, #b45309 0%, #f59e0b 50%, #dc2626 100%);
+  color: #ffffff;
+  border-color: #fde047;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.75);
+}
+
+.seal-award-chip {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 9px;
+  background: #991b1b;
+  color: #fef08a;
+  border: 2px solid #f59e0b;
+  font-family: var(--font-pixel-zh);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
 .stats-strip-3 {
   grid-template-columns: repeat(3, 1fr);
 }
