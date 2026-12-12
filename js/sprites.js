@@ -131,7 +131,7 @@ function drawQuadruped(grid, spirit, frame) {
   const f = spirit.features || {};
   const S = spirit.gridSize;
   const cx = Math.floor(S * 0.52);
-  const cy = Math.floor(S * 0.58) + (frame === 1 ? -1 : 0);
+  const cy = Math.floor(S * 0.58) + (f.crouch ? 2 : 0) + (frame === 1 ? -1 : 0);
   const breath = frame === 1 ? -1 : 0;
 
   // 背景竹影（孟極）
@@ -250,6 +250,10 @@ function drawQuadruped(grid, spirit, frame) {
   } else {
     // 頸部
     drawPixelLine(grid, cx - 5, cy - 2, hx + 2, hy + 2, c0, 3);
+    if (f.mane) {
+      drawPixelLine(grid, hx + 3, hy - 3, cx - 2, cy - 4 + breath, c2, 2);
+      drawPixelLine(grid, hx + 4, hy - 1, cx - 1, cy - 2 + breath, c2, 1);
+    }
     drawEllipse(grid, hx, hy, 4.2, 3.8, f.humanFace ? c3 : c0);
 
     // 耳朵（狐耳／垂耳／一般獸耳）
@@ -345,6 +349,10 @@ function drawBird(grid, spirit, frame) {
   } else if (f.forkedTail) {
     drawPixelLine(grid, cx + 5, cy + 2, cx + 12, cy - 1 + flap, c0, 2);
     drawPixelLine(grid, cx + 5, cy + 3, cx + 12, cy + 7 - flap, c0, 2);
+  } else if (f.longTail) {
+    drawPixelLine(grid, cx + 5, cy + 1, cx + 14, cy + 3 + flap, c1, 2);
+    drawPixelLine(grid, cx + 5, cy + 3, cx + 13, cy + 8 - flap, c0, 2);
+    setPx(grid, cx + 14, cy + 8 - flap, c3);
   } else {
     drawPixelLine(grid, cx + 5, cy + 1, cx + 13, cy + 4 + flap, c1, 2);
     drawPixelLine(grid, cx + 5, cy + 2, cx + 12, cy + 7, c0, 2);
@@ -404,6 +412,13 @@ function drawBird(grid, spirit, frame) {
   if (f.fireInBeak) {
     fillRect(grid, hx - 9, hy - 1 + (frame === 1 ? -1 : 0), 3, 3, c1);
     setPx(grid, hx - 8, hy - 1 + (frame === 1 ? -1 : 0), c3);
+  }
+  if (f.musicNote) {
+    const ny = hy - 4 + (frame === 1 ? -1 : 0);
+    setPx(grid, hx - 7, ny, c2);
+    setPx(grid, hx - 6, ny, c2);
+    drawPixelLine(grid, hx - 7, ny, hx - 7, ny + 3, c2, 1);
+    fillRect(grid, hx - 9, ny + 2, 2, 2, c2);
   }
 }
 
@@ -566,7 +581,7 @@ function drawGiant(grid, spirit, frame) {
   const f = spirit.features || {};
   const S = spirit.gridSize;
   const cx = Math.floor(S * 0.5);
-  const cy = Math.floor(S * 0.54) + (frame === 1 ? -1 : 0);
+  const cy = Math.floor(S * 0.54) + (f.crouch ? 2 : 0) + (frame === 1 ? -1 : 0);
   const act = frame === 1 ? -1 : 1;
 
   // 刑天：無頭古銅戰神巨人（雙乳為眼、肚臍為口、左盾右斧）

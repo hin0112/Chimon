@@ -8,7 +8,7 @@ import {
   renderCompanionToCanvas,
   getSpiritGourdSprite,
   getBadgeSprite
-} from './js/sprites.js?v=27';
+} from './js/sprites.js?v=29';
 import {
   ELEMENT_LIST,
   getTypeEffectiveness,
@@ -496,8 +496,12 @@ function buildDrillStages(gym, sectionName = null, randomized = false) {
 
 // ==================== 第 14 隱藏道館：《山海終極試煉》（#40–#42 大亂鬥 / #43–#45 零容錯死亡模式） ====================
 function buildAbyssGym(subMode = 'chaos') {
-  const mainQuestions = allGyms.filter((g) => !g.isHidden).flatMap((g) => g.questions);
-  const allQuestions = allGyms.flatMap((g) => g.questions);
+  const allQuestions = allGyms.flatMap((g) =>
+    g.questions.map((q) => ({
+      ...q,
+      sourceTitle: g.shortName || g.title
+    }))
+  );
   const isDeath = subMode === 'death';
 
   const chaosStages = [
@@ -1445,7 +1449,7 @@ function renderCurrentQuestion() {
   const q = getCurrentQuestion();
   battle.locked = false;
 
-  el.questionTag.textContent = q.tag;
+  el.questionTag.textContent = q.sourceTitle ? `《${q.sourceTitle}》・${q.tag}` : q.tag;
   el.correctFeedbackPanel.classList.add('hidden');
   el.optionsGrid.classList.remove('hidden');
 
@@ -1589,7 +1593,7 @@ function handleOptionSelect(selectedIndex) {
     el.optionBtns[q.answerIndex].classList.add('is-correct');
 
     battle.mistakes.push({
-      tag: q.tag,
+      tag: q.sourceTitle ? `《${q.sourceTitle}》${q.tag}` : q.tag,
       question: q.question,
       userAnswer: `${OPTION_LABELS[selectedIndex]}. ${q.options[selectedIndex]}`,
       correctAnswer: `${OPTION_LABELS[q.answerIndex]}. ${q.options[q.answerIndex]}`,
