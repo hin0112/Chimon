@@ -9,7 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@500;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=22" />
+  <link rel="stylesheet" href="./style.css?v=24" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
   <div class="console-shell">
@@ -99,11 +100,32 @@
             <div class="gb-pocket-sub pixel-num">Mount-sea Monster・DSE 十二道館</div>
           </div>
 
-          <!-- 經典 Game Boy 開始選單／首次登入登記 -->
+          <!-- 經典 Game Boy 開始選單／Google 學校帳戶登入關卡 -->
           <div class="gb-press-start-banner pixel-num">★ PRESS START ★</div>
 
-          <!-- 首次進入：必須先選擇班別、學號並填寫真實姓名（本機記憶，下次免重填） -->
-          <form id="title-login-card" class="gb-login-card" novalidate>
+          <!-- 步驟 1：Sign in with Google（限 @blcwc.edu.hk 學校電郵） -->
+          <div id="title-google-gate" class="gb-google-gate">
+            <div class="gb-google-title">🔐 本校 Google 帳戶登入（限 @blcwc.edu.hk）</div>
+            <p class="gb-google-sub">請使用學校 Google 帳戶登入以驗證身份並同步榮譽榜紀錄。</p>
+            <div id="google-signin-btn-wrap" class="gb-google-btn-wrap"></div>
+            <form id="google-demo-form" class="gb-google-demo-form hidden" novalidate>
+              <p class="gb-google-demo-hint">⚙ 尚未於 sync.js 填入 GOOGLE_CLIENT_ID（本地測試用：請輸入 @blcwc.edu.hk 電郵）</p>
+              <div class="gb-google-demo-row">
+                <input id="google-demo-email" class="pixel-input" type="email" placeholder="例如 s202601@blcwc.edu.hk" aria-label="本校電郵" autocomplete="email" />
+                <button id="btn-google-demo-login" class="pixel-mini-btn lb-save-btn" type="submit">登入</button>
+              </div>
+            </form>
+            <p id="title-google-error" class="gb-login-error hidden" role="alert"></p>
+          </div>
+
+          <!-- 已登入學校 Google 帳戶提示列 -->
+          <div id="title-google-badge" class="gb-google-badge hidden">
+            <span id="title-google-email" class="gb-google-email"></span>
+            <button id="btn-google-signout" class="pixel-mini-btn" type="button">登出 Google</button>
+          </div>
+
+          <!-- 步驟 2：首次進入必須先選擇班別、學號並填寫真實姓名（本機記憶，下次免重填） -->
+          <form id="title-login-card" class="gb-login-card hidden" novalidate>
             <div class="gb-login-title">📝 訓練家報到（本機自動記憶，下次免重填）</div>
             <div class="gb-login-grid">
               <select id="title-inp-class" class="pixel-input pixel-select" aria-label="班別" required></select>
@@ -232,10 +254,17 @@
 
         <!-- 單元十三 隱藏冠軍道館 -->
         <div class="map-section-head">
-          <h2 class="map-section-title">★ 隱藏冠軍道館</h2>
+          <h2 class="map-section-title">★ 隱藏冠軍道館（第 13 道館）</h2>
           <span id="hidden-status-hint" class="map-section-hint">集齊 12 枚主道館徽章解鎖</span>
         </div>
         <div id="hidden-gym-slot" class="hidden-gym-slot" aria-label="隱藏冠軍道館"></div>
+
+        <!-- 單元十四 終極隱藏道館（無盡山海殿：大亂鬥／死亡模式） -->
+        <div class="map-section-head">
+          <h2 class="map-section-title">💀 第 14 隱藏道館・無盡山海殿</h2>
+          <span id="hidden-14-status-hint" class="map-section-hint">大亂鬥（60 題）｜死亡模式（全題庫・3 枝自動傷藥）</span>
+        </div>
+        <div id="hidden-gym-14-slot" class="hidden-gym-slot" aria-label="第十四隱藏道館"></div>
       </section>
 
       <!-- ==================== 畫面 B：回合制戰鬥畫面 ==================== -->
@@ -308,6 +337,9 @@
                 <button id="btn-use-potion" class="potion-btn" type="button" disabled>
                   🧪 文言傷藥 +50HP (<span id="potion-count" class="pixel-num">x3</span>)
                 </button>
+                <span id="death-potion-badge" class="death-potion-badge hidden">
+                  🧪 文言傷藥（歸零自動觸發）：<span id="death-potion-count" class="pixel-num">x3</span>
+                </span>
               </div>
             </div>
           </div>
@@ -601,6 +633,6 @@
     </div>
   </div>
 
-  <script type="module" src="./app.js?v=23"></script>
+  <script type="module" src="./app.js?v=24"></script>
 </body>
 </html>

@@ -3025,6 +3025,139 @@ body {
   filter: grayscale(0.4);
 }
 
+/* ==================== 首頁 Google 學校帳戶登入關卡 ==================== */
+.gb-google-gate {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 390px;
+  padding: 10px 12px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 3px solid #facc15;
+  box-shadow: 0 4px 0 #141418;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.gb-google-title {
+  font-family: var(--font-pixel-zh);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #fde047;
+  text-align: center;
+}
+
+.gb-google-sub {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.gb-google-btn-wrap {
+  min-height: 44px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.gb-google-demo-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(250, 204, 21, 0.45);
+}
+
+.gb-google-demo-hint {
+  margin: 0;
+  font-family: var(--font-readable-zh);
+  font-size: 0.73rem;
+  color: #93c5fd;
+  text-align: center;
+}
+
+.gb-google-demo-row {
+  display: flex;
+  gap: 6px;
+}
+
+.gb-google-badge {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 390px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(15, 118, 110, 0.92);
+  border: 2px solid #5eead4;
+  color: #f0fdfa;
+  font-family: var(--font-readable-zh);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.gb-google-email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==================== 第 14 隱藏道館（無盡山海殿・大亂鬥／死亡模式） ==================== */
+.abyss-card-unlocked {
+  background: linear-gradient(135deg, #1e1b4b 0%, #311042 52%, #450a0a 100%);
+  border-color: #f43f5e;
+  color: #f8fafc;
+}
+
+.abyss-card-unlocked .gym-card-title {
+  color: #fde047;
+}
+
+.abyss-card-unlocked .picker-desc {
+  color: #e2e8f0;
+}
+
+.pixel-btn-death {
+  background: #991b1b;
+  color: #fef2f2;
+  border-color: #fecaca;
+}
+
+.pixel-btn-death:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
+.pixel-btn-chaos {
+  background: #7c3aed;
+  color: #ffffff;
+}
+
+.pixel-btn-chaos:hover:not(:disabled) {
+  background: #6d28d9;
+}
+
+.death-potion-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  background: #450a0a;
+  color: #fef08a;
+  border: 2px solid #f43f5e;
+  font-family: var(--font-pixel-zh);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
 .stats-strip-3 {
   grid-template-columns: repeat(3, 1fr);
 }

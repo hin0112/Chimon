@@ -18,18 +18,25 @@ import { exportMistakesAsTxt, exportMistakesAsPng } from './export.js?v=3';
 import { POKEDEX_NOTES } from './js/pokedex_notes.js?v=5';
 import { SHANHAI_LORE } from './js/shanhai_lore.js?v=18';
 import {
+  GOOGLE_CLIENT_ID,
+  ALLOWED_EMAIL_DOMAIN,
+  loadGoogleAuth,
+  saveGoogleAuth,
+  clearGoogleAuth,
+  hasValidGoogleAuth,
+  verifyGoogleCredential,
   loadStudentProfile,
   saveStudentProfile,
   hasStudentProfile,
   fetchLeaderboard,
   syncScoreToLeaderboard
-} from './sync.js?v=23';
+} from './sync.js?v=24';
 import {
   validateStudentName,
   validateStudentProfile,
   populateClassSelect,
   populateStudentNoSelect
-} from './nameFilter.js?v=22';
+} from './nameFilter.js?v=24';
 
 const PROGRESS_STORAGE_KEY = 'chinesemon_progress_v2';
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
@@ -125,6 +132,14 @@ const el = {
   // 開始頁
   titleSpiritCanvas: document.getElementById('title-spirit-canvas'),
   titleSpiritLabel: document.getElementById('title-spirit-label'),
+  titleGoogleGate: document.getElementById('title-google-gate'),
+  googleSigninBtnWrap: document.getElementById('google-signin-btn-wrap'),
+  googleDemoForm: document.getElementById('google-demo-form'),
+  googleDemoEmail: document.getElementById('google-demo-email'),
+  titleGoogleError: document.getElementById('title-google-error'),
+  titleGoogleBadge: document.getElementById('title-google-badge'),
+  titleGoogleEmail: document.getElementById('title-google-email'),
+  btnGoogleSignout: document.getElementById('btn-google-signout'),
   titleLoginCard: document.getElementById('title-login-card'),
   titleInpClass: document.getElementById('title-inp-class'),
   titleInpNo: document.getElementById('title-inp-no'),
@@ -155,6 +170,8 @@ const el = {
   gymMapGrid: document.getElementById('gym-map-grid'),
   hiddenStatusHint: document.getElementById('hidden-status-hint'),
   hiddenGymSlot: document.getElementById('hidden-gym-slot'),
+  hidden14StatusHint: document.getElementById('hidden-14-status-hint'),
+  hiddenGym14Slot: document.getElementById('hidden-gym-14-slot'),
 
   // 戰鬥畫面
   battleArena: document.getElementById('battle-arena'),
@@ -183,6 +200,8 @@ const el = {
   healActionRow: document.getElementById('heal-action-row'),
   btnUsePotion: document.getElementById('btn-use-potion'),
   potionCount: document.getElementById('potion-count'),
+  deathPotionBadge: document.getElementById('death-potion-badge'),
+  deathPotionCount: document.getElementById('death-potion-count'),
   dialogBox: document.getElementById('dialog-box'),
   questionTag: document.getElementById('question-tag'),
   typewriterHint: document.getElementById('typewriter-hint'),
@@ -434,8 +453,26 @@ function buildChallengeStages(gym) {
   return runStages.filter((s) => s.questions.length > 0);
 }
 
-// ==================== 分節 / 全題庫順序特訓組裝 ====================
-function buildDrillStages(gym, sectionName = null) {
+// ==================== 分節 / 全題庫順序特訓 & 隨機大亂鬥組裝 ====================
+function splitQuestionsAcrossStages(gym, questions) {
+  const stages = gym.stages;
+  const total = questions.length;
+  if (total === 0) return [];
+  const chunkSize = Math.ceil(total / stages.length);
+  return stages
+    .map((st, idx) => ({
+      ...st,
+      questions: questions.slice(idx * chunkSize, (idx + 1) * chunkSize)
+    }))
+    .filter((st) => st.questions.length > 0);
+}
+
+function buildDrillStages(gym, sectionName = null, randomized = false) {
+  if (randomized) {
+    const pool = shuffleArray(gym.questions);
+    return splitQuestionsAcrossStages(gym, pool);
+  }
+
   const filtered = sectionName
     ? gym.questions.filter((q) => q.section === sectionName)
     : [...gym.questions];
@@ -451,6 +488,28 @@ function buildDrillStages(gym, sectionName = null) {
     return [{ ...gym.stages[0], questions: filtered }];
   }
   return grouped;
+}
+
+// ==================== 第 14 隱藏道館（無盡山海殿：大亂鬥 60 題 / 死亡模式全題庫） ====================
+function buildAbyssGym() {
+  const hiddenBase = allGyms.find((g) => g.isHidden) || allGyms[allGyms.length - 1];
+  const allQuestions = allGyms.flatMap((g) => g.questions);
+  return {
+    gymId: 'hidden_abyss',
+    spriteGymId: 'hidden_cross',
+    unit: 14,
+    isHidden: true,
+    isAbyss: true,
+    title: '無盡山海殿',
+    shortName: '無盡山海殿',
+    author: '全 13 道館跨篇終極題庫',
+    element: '傳說系',
+    badgeName: '無盡山海徽章',
+    totalQuestions: allQuestions.length,
+    stages: hiddenBase.stages,
+    sections: [],
+    questions: allQuestions
+  };
 }
 
 // ==================== 本地存檔與已解鎖屬性 ====================
@@ -555,7 +614,76 @@ function validateProfileFormFields(classEl, noEl, nameEl, errorEl, submitBtn, sh
   return fullCheck;
 }
 
+let googleGisRendered = false;
+
+function initGoogleSignInGate() {
+  const clientId = String(GOOGLE_CLIENT_ID || '').trim();
+  if (!clientId) {
+    // 尚未設定真實 GOOGLE_CLIENT_ID 時，顯示本地測試用 @blcwc.edu.hk 登入欄
+    el.googleSigninBtnWrap.innerHTML = '';
+    el.googleDemoForm.classList.remove('hidden');
+    return;
+  }
+
+  el.googleDemoForm.classList.add('hidden');
+  if (googleGisRendered) return;
+
+  const tryRender = () => {
+    if (!window.google?.accounts?.id) {
+      setTimeout(tryRender, 300);
+      return;
+    }
+    googleGisRendered = true;
+    window.google.accounts.id.initialize({
+      client_id: clientId,
+      hd: ALLOWED_EMAIL_DOMAIN,
+      auto_select: false,
+      callback: (response) => {
+        const res = verifyGoogleCredential(response?.credential);
+        if (!res.ok) {
+          audio.playWrong();
+          el.titleGoogleError.textContent = res.error;
+          el.titleGoogleError.classList.remove('hidden');
+          return;
+        }
+        audio.playStageClear();
+        el.titleGoogleError.classList.add('hidden');
+        syncTitleAuthUI(false);
+      }
+    });
+    el.googleSigninBtnWrap.innerHTML = '';
+    window.google.accounts.id.renderButton(el.googleSigninBtnWrap, {
+      theme: 'filled_blue',
+      size: 'large',
+      text: 'signin_with',
+      shape: 'rectangular',
+      locale: 'zh_HK',
+      width: 280
+    });
+  };
+  tryRender();
+}
+
 function syncTitleAuthUI(forceEdit = false) {
+  const googleAuth = loadGoogleAuth();
+  const googleAuthed = hasValidGoogleAuth(googleAuth);
+
+  // 步驟 1：尚未通過本校 Google 帳戶（@blcwc.edu.hk）登入前，鎖住後續表單與開始選單
+  el.titleGoogleGate.classList.toggle('hidden', googleAuthed);
+  el.titleGoogleBadge.classList.toggle('hidden', !googleAuthed);
+
+  if (!googleAuthed) {
+    el.titleLoginCard.classList.add('hidden');
+    el.titleWelcomeBar.classList.add('hidden');
+    el.titleMenu.classList.add('hidden');
+    initGoogleSignInGate();
+    return;
+  }
+
+  el.titleGoogleError.classList.add('hidden');
+  el.titleGoogleEmail.textContent = `📧 ${googleAuth.email}`;
+
+  // 步驟 2：班別／學號／姓名報到
   const profile = loadStudentProfile();
   const hasAnySavedValue = Boolean(profile.className || profile.studentNo || profile.name);
   const registered = hasStudentProfile(profile) && !forceEdit;
@@ -622,11 +750,13 @@ function showScreen(name) {
 
   if (name === 'battle' && battle.gym) {
     const modeTag =
-      battle.mode === 'drill'
-        ? battle.sectionLabel
-          ? `特訓・${battle.sectionLabel}`
-          : '全題庫特訓'
-        : '道館挑戰';
+      battle.mode === 'death'
+        ? '死亡模式'
+        : battle.mode === 'drill'
+          ? battle.sectionLabel
+            ? `特訓・${battle.sectionLabel}`
+            : '全題庫特訓'
+          : '道館挑戰';
     el.topScreenLabel.textContent = `《${battle.gym.shortName}》${modeTag}`;
   } else {
     el.topScreenLabel.textContent = SCREEN_LABELS[name] || '中文小精寶';
@@ -780,6 +910,7 @@ function renderHiddenGymCard(clearedMain, totalMain) {
     `;
     const sil = el.hiddenGymSlot.querySelector('#hidden-sil-slot');
     if (sil) sil.appendChild(makeCanvasBox((c) => renderEnemyToCanvas(c, 'hidden_cross', 3, 3)));
+    renderHiddenGym14(false, clearedMain, totalMain, pct);
     return;
   }
 
@@ -815,6 +946,70 @@ function renderHiddenGymCard(clearedMain, totalMain) {
   `;
   const bossSlot = el.hiddenGymSlot.querySelector('#hidden-boss-slot');
   if (bossSlot) bossSlot.appendChild(makeCanvasBox((c) => renderEnemyToCanvas(c, 'hidden_cross', 3, 4)));
+
+  renderHiddenGym14(true, clearedMain, totalMain, pct);
+}
+
+function renderHiddenGym14(unlocked, clearedMain, totalMain, pct) {
+  if (!el.hiddenGym14Slot) return;
+  const abyssGym = buildAbyssGym();
+  const canEnter = unlocked || teacherPreviewMode;
+  const bestAcc = progress.bestAccuracyByGym[abyssGym.gymId];
+  const accText = typeof bestAcc === 'number' ? `最高 ${bestAcc}%` : '最高 --%';
+
+  if (!canEnter) {
+    el.hidden14StatusHint.textContent = `需集齊 12 枚主道館徽章解鎖（進度：${clearedMain} / ${totalMain}）`;
+    el.hiddenGym14Slot.innerHTML = `
+      <div class="hidden-card-locked pixel-box" data-hidden-14-locked="true">
+        <div class="hidden-locked-row">
+          <div class="hidden-silhouette" id="hidden-14-sil-slot"></div>
+          <div>
+            <h3 class="hidden-locked-title">？？？第 14 隱藏道館・無盡山海殿</h3>
+            <p class="hidden-locked-desc">需集齊 12 枚主道館徽章解鎖！解鎖後開放「大亂鬥（隨機 60 題）」及「死亡模式（全題庫 ${abyssGym.totalQuestions} 題・僅 3 枝自動文言傷藥）」。</p>
+          </div>
+        </div>
+        <div class="unlock-progress-track" role="progressbar" aria-valuenow="${clearedMain}" aria-valuemin="0" aria-valuemax="${totalMain}">
+          <div class="unlock-progress-fill" style="width: ${pct}%"></div>
+        </div>
+      </div>
+    `;
+    const sil14 = el.hiddenGym14Slot.querySelector('#hidden-14-sil-slot');
+    if (sil14) sil14.appendChild(makeCanvasBox((c) => renderEnemyToCanvas(c, 'hidden_cross', 2, 3)));
+    return;
+  }
+
+  el.hidden14StatusHint.textContent = `★ 已解鎖！全題庫共 ${abyssGym.totalQuestions} 題`;
+  el.hiddenGym14Slot.innerHTML = `
+    <article class="hidden-card-unlocked abyss-card-unlocked pixel-box" data-gym-id="hidden_abyss">
+      <div class="gym-card-top">
+        <div class="gym-card-meta">
+          <span class="unit-tag">第 14 道館・終極試煉</span>
+          <span class="type-badge" data-el="傳說系">傳說系</span>
+          <span class="gym-acc-pill ${typeof bestAcc === 'number' ? 'has-score' : ''}">${accText}</span>
+        </div>
+        <div class="gym-badge-icon ${progress.clearedGyms.includes('hidden_abyss') ? '' : 'locked'}" title="無盡山海徽章">
+          ${getBadgeSprite('傳說系', '無盡山海徽章')}
+        </div>
+      </div>
+      <div class="hidden-card-body">
+        <div class="hidden-boss-preview" id="hidden-14-boss-slot"></div>
+        <div style="flex:1">
+          <h3 class="gym-card-title">無盡山海殿・大亂鬥與死亡試煉</h3>
+          <p class="picker-desc">「大亂鬥」從全 13 道館題庫隨機抽 60 題（規則同一般全題庫特訓）；「死亡模式」全題庫 ${abyssGym.totalQuestions} 題隨機順序，僅有 3 枝文言傷藥（血量歸零自動觸發），無其他補血！</p>
+        </div>
+      </div>
+      <div class="gym-card-actions">
+        <button class="pixel-btn pixel-btn-chaos btn-abyss-chaos" type="button">
+          🎲 大亂鬥（隨機 60 題）
+        </button>
+        <button class="pixel-btn pixel-btn-death btn-abyss-death" type="button">
+          💀 死亡模式（全 ${abyssGym.totalQuestions} 題・3 傷藥）
+        </button>
+      </div>
+    </article>
+  `;
+  const boss14 = el.hiddenGym14Slot.querySelector('#hidden-14-boss-slot');
+  if (boss14) boss14.appendChild(makeCanvasBox((c) => renderEnemyToCanvas(c, 'hidden_cross', 3, 4)));
 }
 
 function showHiddenUnlockModal() {
@@ -824,13 +1019,16 @@ function showHiddenUnlockModal() {
   audio.playVictoryFanfare();
 }
 
-// ==================== 分節刷題特訓選擇器 ====================
+// ==================== 分節刷題特訓選擇器（含隨機大亂鬥模式） ====================
 function openSectionPicker(gym) {
   audio.playClick();
-  el.pickerTitle.textContent = `《${gym.shortName}》全題庫特訓・選擇刷題分節`;
+  el.pickerTitle.textContent = `《${gym.shortName}》全題庫特訓・選擇刷題模式`;
   el.pickerButtons.innerHTML = `
     <button class="pixel-btn pixel-btn-primary" type="button" id="btn-pick-all-sections">
       📚 全部章節順序特訓（共 ${gym.totalQuestions} 題）
+    </button>
+    <button class="pixel-btn pixel-btn-chaos" type="button" id="btn-pick-chaos-drill">
+      🎲 隨機大亂鬥模式（全篇 ${gym.totalQuestions} 題・隨機打亂順序）
     </button>
     <div class="picker-section-grid">
       ${gym.sections
@@ -851,6 +1049,11 @@ function openSectionPicker(gym) {
     startBattle(gym, 'drill', null);
   });
 
+  el.pickerButtons.querySelector('#btn-pick-chaos-drill').addEventListener('click', () => {
+    el.modalSectionPicker.classList.add('hidden');
+    startBattle(gym, 'drill', '隨機大亂鬥', { randomized: true });
+  });
+
   el.pickerButtons.querySelectorAll('.picker-sec-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const secName = btn.dataset.section;
@@ -863,7 +1066,7 @@ function openSectionPicker(gym) {
 }
 
 // ==================== 畫面 B：回合制戰鬥（39 隻像素圖＋屬性相剋＋粒子特效） ====================
-function startBattle(gym, mode = 'challenge', sectionLabel = null) {
+function startBattle(gym, mode = 'challenge', sectionLabel = null, opts = {}) {
   audio.playClick();
   const unlockedEls = getUnlockedElements();
   const initialEl = unlockedEls.includes(progress.activeElement)
@@ -874,11 +1077,18 @@ function startBattle(gym, mode = 'challenge', sectionLabel = null) {
   battle.mode = mode;
   battle.sectionLabel = sectionLabel;
   battle.activeElement = initialEl;
-  battle.potions = mode === 'drill' ? 3 : 0;
+  battle.potions = mode === 'drill' || mode === 'death' ? 3 : 0;
   battle.masteryStars = 0;
   battle.stageEarlyKoAwarded = false;
-  battle.runStages =
-    mode === 'drill' ? buildDrillStages(gym, sectionLabel) : buildChallengeStages(gym);
+  if (Array.isArray(opts.customQuestions) && opts.customQuestions.length > 0) {
+    battle.runStages = splitQuestionsAcrossStages(gym, opts.customQuestions);
+  } else if (mode === 'death') {
+    battle.runStages = splitQuestionsAcrossStages(gym, shuffleArray(gym.questions));
+  } else if (mode === 'drill') {
+    battle.runStages = buildDrillStages(gym, opts.randomized ? null : sectionLabel, Boolean(opts.randomized));
+  } else {
+    battle.runStages = buildChallengeStages(gym);
+  }
   battle.stageIndex = 0;
   battle.questionIndexInStage = 0;
   battle.globalQuestionIndex = 0;
@@ -916,7 +1126,8 @@ function getCurrentQuestion() {
 function loadStageEnemy(playEvolutionAnim = false) {
   const stage = getCurrentStage();
   const enemy = stage.enemy;
-  const spirit = SpriteEngine.getSpiritByGymStage(battle.gym.gymId, stage.stage);
+  const spriteGymId = battle.gym.spriteGymId || battle.gym.gymId;
+  const spirit = SpriteEngine.getSpiritByGymStage(spriteGymId, stage.stage);
   battle.enemyHp = 100;
   battle.stageCorrectCount = 0;
   battle.stageEarlyKoAwarded = false;
@@ -930,7 +1141,7 @@ function loadStageEnemy(playEvolutionAnim = false) {
     el.bossAceBadge.classList.toggle('hidden', !stage.isBoss);
   }
 
-  renderEnemyToCanvas(el.enemyCanvas, battle.gym.gymId, stage.stage, 4, true);
+  renderEnemyToCanvas(el.enemyCanvas, spriteGymId, stage.stage, 4, true);
 
   el.enemySpriteBox.classList.remove('anim-enemy-faint', 'anim-evolve', 'boss-size', 'boss-aura', 'anim-glitch');
   el.enemySpriteBox.classList.toggle('boss-size', Boolean(stage.isBoss));
@@ -1023,12 +1234,23 @@ function updatePlayerStatusUI() {
 
   updatePlayerElementUI();
 
-  const showHealBar = battle.mode === 'drill';
+  const isDeathMode = battle.mode === 'death';
+  const showHealBar = battle.mode === 'drill' || isDeathMode;
   el.healActionRow.classList.toggle('hidden', !showHealBar);
   if (showHealBar) {
-    el.potionCount.textContent = `x${battle.potions}`;
-    el.btnUsePotion.disabled =
-      battle.potions <= 0 || battle.playerHp <= 0 || battle.playerHp >= battle.maxPlayerHp;
+    el.btnUsePotion.classList.toggle('hidden', isDeathMode);
+    if (el.deathPotionBadge) {
+      el.deathPotionBadge.classList.toggle('hidden', !isDeathMode);
+    }
+    if (isDeathMode) {
+      if (el.deathPotionCount) {
+        el.deathPotionCount.textContent = `x${battle.potions}`;
+      }
+    } else {
+      el.potionCount.textContent = `x${battle.potions}`;
+      el.btnUsePotion.disabled =
+        battle.potions <= 0 || battle.playerHp <= 0 || battle.playerHp >= battle.maxPlayerHp;
+    }
   }
 }
 
@@ -1202,14 +1424,24 @@ function handleOptionSelect(selectedIndex) {
       explanation: expText
     });
 
-    audio.playWrong();
-    if (battle.playerHp > 0 && battle.playerHp <= 25) {
+    let counterMsg = `${stage.enemy.name}使出「${stage.enemy.attackName}」反擊！訓練家失去 25 HP。`;
+
+    // 死亡模式：血量歸零時自動觸發 1 枝「文言傷藥」回復滿血（共 3 枝，不設其他補血）
+    if (battle.mode === 'death' && battle.playerHp <= 0 && battle.potions > 0) {
+      battle.potions--;
+      battle.playerHp = battle.maxPlayerHp;
+      audio.playHeal();
+      triggerTempClass(el.playerSpriteBox, 'anim-player-heal', 580);
+      counterMsg = `💀 ${stage.enemy.name}致命反擊！血量歸零瞬間自動觸發「文言傷藥」，HP 完全恢復（100 HP）！（剩餘文言傷藥：${battle.potions} 枝）`;
+    } else if (battle.playerHp > 0 && battle.playerHp <= 25) {
       audio.playLowHpAlert();
     }
+
+    audio.playWrong();
     triggerTempClass(el.battleArena, 'anim-screen-shake', 420);
     updatePlayerStatusUI();
 
-    el.modalCounterText.textContent = `${stage.enemy.name}使出「${stage.enemy.attackName}」反擊！訓練家失去 25 HP。`;
+    el.modalCounterText.textContent = counterMsg;
     el.modalUserAnswer.innerHTML = formatRichText(
       `${OPTION_LABELS[selectedIndex]}. ${q.options[selectedIndex]}`
     );
@@ -1301,7 +1533,7 @@ function enterCaptureScreen() {
   const accuracy = Math.round((battle.correctCount / battle.totalQuestions) * 100);
   recordGymAccuracy(gym.gymId, accuracy);
 
-  if (battle.mode === 'drill') {
+  if (battle.mode === 'drill' || battle.mode === 'death') {
     const report = buildAndSaveDrillReport();
     el.btnCaptureReview.classList.remove('hidden');
     el.btnCaptureReview.textContent =
@@ -1313,7 +1545,7 @@ function enterCaptureScreen() {
   }
 
   el.captureTitle.textContent = `擊敗 ${bossStage.enemy.name}！`;
-  renderEnemyToCanvas(el.captureBossCanvas, gym.gymId, 3, 4);
+  renderEnemyToCanvas(el.captureBossCanvas, gym.spriteGymId || gym.gymId, 3, 4);
   el.captureTargetSprite.classList.remove('absorbed');
   if (el.captureVortex) el.captureVortex.classList.add('hidden');
   el.captureBallWrap.innerHTML = getSpiritGourdSprite(false);
@@ -1410,6 +1642,7 @@ function getLocalPlayerRecord() {
 
 function buildSyncPayload(gym = null) {
   const profile = loadStudentProfile();
+  const googleAuth = loadGoogleAuth();
   const gymAccuracy = gym
     ? Math.round((battle.correctCount / Math.max(1, battle.totalQuestions)) * 100)
     : getAverageBestAccuracy();
@@ -1423,6 +1656,7 @@ function buildSyncPayload(gym = null) {
   });
 
   return {
+    email: googleAuth.email || '',
     className: profile.className || '未填班別',
     classNo: String(profile.studentNo || '00').padStart(2, '0'),
     studentNo: profile.studentNo || '--',
@@ -1818,7 +2052,7 @@ function enterDefeatScreen() {
     }
   }
 
-  if (battle.mode === 'drill') {
+  if (battle.mode === 'drill' || battle.mode === 'death') {
     buildAndSaveDrillReport();
     el.btnDefeatReview.classList.remove('hidden');
   } else {
@@ -2027,6 +2261,56 @@ function bindEvents() {
 
   el.gymMapGrid.addEventListener('click', handleMapClick);
   el.hiddenGymSlot.addEventListener('click', handleMapClick);
+
+  if (el.hiddenGym14Slot) {
+    el.hiddenGym14Slot.addEventListener('click', (e) => {
+      const chaosBtn = e.target.closest('.btn-abyss-chaos');
+      if (chaosBtn) {
+        const abyssGym = buildAbyssGym();
+        const picked60 = shuffleArray(abyssGym.questions).slice(0, 60);
+        startBattle(abyssGym, 'drill', '無盡大亂鬥 60 題', { customQuestions: picked60 });
+        return;
+      }
+      const deathBtn = e.target.closest('.btn-abyss-death');
+      if (deathBtn) {
+        const abyssGym = buildAbyssGym();
+        startBattle(abyssGym, 'death', '死亡模式');
+      }
+    });
+  }
+
+  if (el.googleDemoForm) {
+    el.googleDemoForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = el.googleDemoEmail.value.trim();
+      const res = saveGoogleAuth({ email, isLocalDemo: true });
+      if (!res.ok) {
+        audio.playWrong();
+        el.titleGoogleError.textContent = res.error;
+        el.titleGoogleError.classList.remove('hidden');
+        el.googleDemoEmail.focus();
+        return;
+      }
+      audio.playStageClear();
+      el.titleGoogleError.classList.add('hidden');
+      syncTitleAuthUI(false);
+    });
+  }
+
+  if (el.btnGoogleSignout) {
+    el.btnGoogleSignout.addEventListener('click', () => {
+      audio.playClick();
+      clearGoogleAuth();
+      if (window.google?.accounts?.id) {
+        try {
+          window.google.accounts.id.disableAutoSelect();
+        } catch {
+          // ignore
+        }
+      }
+      syncTitleAuthUI(false);
+    });
+  }
 
   el.btnOpenLeaderboard.addEventListener('click', () => {
     openLeaderboardModal('all');
