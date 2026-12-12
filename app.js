@@ -549,15 +549,15 @@ function buildAbyssGym(subMode = 'chaos') {
     unit: 14,
     isHidden: true,
     isAbyss: true,
-    title: isDeath ? '山海終極試煉・死亡模式' : '山海終極試煉・跨篇章大亂鬥',
-    shortName: '山海終極試煉',
-    author: isDeath ? '零容錯 6 連勝（#43–#45）' : '90 秒跨篇章輪替戰（#40–#42）',
+    title: isDeath ? '無盡山海殿・死亡模式' : '無盡山海殿・大亂鬥',
+    shortName: '無盡山海殿',
+    author: isDeath ? '全題庫隨機・3 枝自動傷藥（#43–#45）' : '全題庫隨機 60 題・限時 600 秒（#40–#42）',
     element: '傳說系',
-    badgeName: isDeath ? '「文淵狀元」赤金篆印' : '山海大亂鬥徽章',
-    totalQuestions: isDeath ? allQuestions.length : mainQuestions.length,
+    badgeName: isDeath ? '「文淵狀元」赤金篆印' : '無盡大亂鬥徽章',
+    totalQuestions: allQuestions.length,
     stages: isDeath ? deathStages : chaosStages,
     sections: [],
-    questions: isDeath ? allQuestions : mainQuestions
+    questions: allQuestions
   };
 }
 
@@ -815,16 +815,14 @@ function showScreen(name) {
   if (name === 'battle' && battle.gym) {
     const modeTag =
       battle.mode === 'abyss_death'
-        ? '零容錯死亡模式'
+        ? '死亡模式'
         : battle.mode === 'abyss_chaos'
-          ? '跨篇章大亂鬥（90s）'
-          : battle.mode === 'death'
-            ? '死亡模式'
-            : battle.mode === 'drill'
-              ? battle.sectionLabel
-                ? `特訓・${battle.sectionLabel}`
-                : '全題庫特訓'
-              : '道館挑戰';
+          ? '大亂鬥（600s）'
+          : battle.mode === 'drill'
+            ? battle.sectionLabel
+              ? `特訓・${battle.sectionLabel}`
+              : '全題庫特訓'
+            : '道館挑戰';
     el.topScreenLabel.textContent = `《${battle.gym.shortName}》${modeTag}`;
   } else {
     el.topScreenLabel.textContent = SCREEN_LABELS[name] || '中文小精寶';
@@ -1025,31 +1023,24 @@ function isGym14Unlocked() {
   return isHiddenGymUnlocked() && Boolean(hidden13 && progress.clearedGyms.includes(hidden13.gymId));
 }
 
-function renderHiddenGym14(_unused, clearedMain, totalMain, pct) {
-  if (!el.hiddenGym14Slot || !el.hiddenGym14TopSlot) return;
-  const unlocked14 = isGym14Unlocked() || teacherPreviewMode;
-  const hidden13Cleared = Boolean(
-    allGyms.find((g) => g.isHidden && progress.clearedGyms.includes(g.gymId))
-  );
-  const clearedTotal13 = clearedMain + (hidden13Cleared ? 1 : 0);
-  const pct13 = Math.min(100, Math.round((clearedTotal13 / 13) * 100));
+function renderHiddenGym14(unlocked, clearedMain, totalMain, pct) {
+  if (!el.hiddenGym14Slot) return;
+  const abyssGym = buildAbyssGym(activeAbyssTab);
+  const canEnter = Boolean(unlocked || teacherPreviewMode);
 
-  el.hiddenGym14TopWrap.classList.toggle('hidden', !unlocked14);
-  el.hiddenGym14BottomWrap.classList.toggle('hidden', unlocked14);
-
-  if (!unlocked14) {
-    el.hidden14StatusHint.textContent = `需通關道館 1 至道館 13 解鎖（進度：${clearedTotal13} / 13）`;
+  if (!canEnter) {
+    el.hidden14StatusHint.textContent = `集齊 12 枚主道館徽章解鎖（進度：${clearedMain} / ${totalMain}）`;
     el.hiddenGym14Slot.innerHTML = `
       <div class="hidden-card-locked pixel-box" data-hidden-14-locked="true">
         <div class="hidden-locked-row">
           <div class="hidden-silhouette" id="hidden-14-sil-slot"></div>
           <div>
-            <h3 class="hidden-locked-title">？？？道館 14：山海終極試煉</h3>
-            <p class="hidden-locked-desc">通關道館 1 至道館 13 後於首頁地圖頂部解鎖！內建「跨篇章大亂鬥（90 秒・#40–#42）」及「零容錯死亡模式（1 格血・#43–#45）」雙挑戰。</p>
+            <h3 class="hidden-locked-title">？？？第 14 隱藏道館・無盡山海殿</h3>
+            <p class="hidden-locked-desc">集齊 12 枚主道館徽章解鎖！解鎖後開放「大亂鬥（隨機 60 題・600 秒・#40–#42）」及「死亡模式（全題庫 ${abyssGym.totalQuestions} 題・3 枝自動文言傷藥・#43–#45）」。</p>
           </div>
         </div>
-        <div class="unlock-progress-track" role="progressbar" aria-valuenow="${clearedTotal13}" aria-valuemin="0" aria-valuemax="13">
-          <div class="unlock-progress-fill" style="width: ${pct13}%"></div>
+        <div class="unlock-progress-track" role="progressbar" aria-valuenow="${clearedMain}" aria-valuemin="0" aria-valuemax="${totalMain}">
+          <div class="unlock-progress-fill" style="width: ${pct}%"></div>
         </div>
       </div>
     `;
@@ -1069,13 +1060,14 @@ function renderHiddenGym14(_unused, clearedMain, totalMain, pct) {
       ? '<span class="seal-award-chip">印・文淵狀元</span>'
       : progress.clearedChaos14
         ? '<span class="gym-acc-pill has-score">大亂鬥已通關</span>'
-        : '<span class="stage-chip">尚未制霸</span>';
+        : '<span class="stage-chip">終極試煉已解鎖</span>';
 
-  el.hiddenGym14TopSlot.innerHTML = `
+  el.hidden14StatusHint.textContent = `★ 已解鎖！全 13 道館題庫共 ${abyssGym.totalQuestions} 題`;
+  el.hiddenGym14Slot.innerHTML = `
     <article class="hidden-card-unlocked abyss-card-unlocked pixel-box" data-gym-id="hidden_abyss">
       <div class="gym-card-top">
         <div class="gym-card-meta">
-          <span class="unit-tag">道館 14・山海終極試煉</span>
+          <span class="unit-tag">第 14 隱藏道館・無盡山海殿</span>
           <span class="type-badge" data-el="傳說系">傳說系</span>
           ${clearedTag}
         </div>
@@ -1084,12 +1076,12 @@ function renderHiddenGym14(_unused, clearedMain, totalMain, pct) {
         </div>
       </div>
 
-      <div class="abyss-mode-tabs" role="tablist" aria-label="道館 14 模式選擇">
+      <div class="abyss-mode-tabs" role="tablist" aria-label="無盡山海殿模式選擇">
         <button class="abyss-mode-tab ${isChaos ? 'active' : ''}" type="button" data-abyss-tab="chaos">
-          🎲 模式一：跨篇章大亂鬥
+          🎲 大亂鬥（60 題・600 秒）
         </button>
         <button class="abyss-mode-tab ${!isChaos ? 'active' : ''}" type="button" data-abyss-tab="death">
-          💀 模式二：零容錯死亡模式
+          💀 死亡模式（全 ${abyssGym.totalQuestions} 題）
         </button>
       </div>
 
@@ -1097,20 +1089,20 @@ function renderHiddenGym14(_unused, clearedMain, totalMain, pct) {
         <div class="abyss-roster-row" id="abyss-roster-row"></div>
         ${
           isChaos
-            ? `<p class="picker-desc"><strong>90 秒限時輪替戰：</strong>隨機混合全部 12 篇範文題目（共 6 題），每答對 2 題觸發煙霧輪換 <strong>#40 駁 → #41 蠱雕 → #42 鴸</strong>！</p>
+            ? `<p class="picker-desc"><strong>大亂鬥（隨機 60 題・限時 600 秒）：</strong>從全部 13 道館（${abyssGym.totalQuestions} 題）隨機抽 60 題，依序迎戰 <strong>#40 駁 → #41 蠱雕 → #42 鴸</strong>！規則同一般全題庫特訓（含手動補血、連擊回血、過關回血及錯題報告匯出）。</p>
                <button class="pixel-btn pixel-btn-chaos btn-abyss-chaos" type="button">
-                 ⚔️ 開始跨篇章大亂鬥（90 秒・迎戰 #40–#42）
+                 🎲 開始大亂鬥（隨機 60 題・600 秒）
                </button>`
-            : `<p class="picker-desc"><strong>公開試零容錯高壓試煉：</strong>禁用所有補血與道具，<strong>血量鎖定 1 格（答錯任何 1 題即敗）</strong>！連續答對 6 題擊敗 <strong>#43 欽原 → #44 蜚 → #45 三足烏</strong>，獲頒「文淵狀元」赤金篆印並解鎖全 45 隻鎏金異色！</p>
+            : `<p class="picker-desc"><strong>死亡模式（全 ${abyssGym.totalQuestions} 題・3 枝自動傷藥）：</strong>全題庫 ${abyssGym.totalQuestions} 題完全隨機打亂順序，依序迎戰 <strong>#43 欽原 → #44 蜚 → #45 三足烏</strong>！禁用所有手動／連擊／過關補血，僅有 <strong>3 枝文言傷藥（血量歸零自動觸發回滿 100 HP）</strong>，結束後可匯出錯題報告！</p>
                <button class="pixel-btn pixel-btn-death btn-abyss-death" type="button">
-                 💀 開始零容錯死亡模式（1 HP・迎戰 #43–#45）
+                 💀 開始死亡模式（全 ${abyssGym.totalQuestions} 題・3 枝自動傷藥）
                </button>`
         }
       </div>
     </article>
   `;
 
-  const rosterRow = el.hiddenGym14TopSlot.querySelector('#abyss-roster-row');
+  const rosterRow = el.hiddenGym14Slot.querySelector('#abyss-roster-row');
   if (rosterRow) {
     rosterIds.forEach((id, idx) => {
       if (idx > 0) {
@@ -1200,7 +1192,7 @@ function stopBattleTimer() {
   }
 }
 
-function startBattleTimer(seconds = 90) {
+function startBattleTimer(seconds = 600) {
   stopBattleTimer();
   battleSecondsLeft = seconds;
   if (!el.battleTimerBadge) return;
@@ -1217,8 +1209,8 @@ function startBattleTimer(seconds = 90) {
       return;
     }
     el.battleTimerBadge.textContent = `⏱ ${battleSecondsLeft}s`;
-    el.battleTimerBadge.classList.toggle('is-urgent', battleSecondsLeft <= 15);
-    if (battleSecondsLeft === 15) {
+    el.battleTimerBadge.classList.toggle('is-urgent', battleSecondsLeft <= 60);
+    if (battleSecondsLeft === 60 || battleSecondsLeft === 15) {
       audio.playLowHpAlert();
     }
   }, 1000);
@@ -1238,18 +1230,15 @@ function startBattle(gym, mode = 'challenge', sectionLabel = null, opts = {}) {
   battle.subMode = gym.subMode || null;
   battle.sectionLabel = sectionLabel;
   battle.activeElement = initialEl;
-  battle.potions = mode === 'drill' ? 3 : 0;
+  battle.potions = mode === 'drill' || mode === 'abyss_chaos' || mode === 'abyss_death' ? 3 : 0;
   battle.masteryStars = 0;
   battle.stageEarlyKoAwarded = false;
 
   if (mode === 'abyss_chaos') {
-    const picked6 = shuffleArray(gym.questions).slice(0, 6);
-    battle.runStages = splitQuestionsAcrossStages(gym, picked6);
+    const picked60 = shuffleArray(gym.questions).slice(0, 60);
+    battle.runStages = splitQuestionsAcrossStages(gym, picked60);
   } else if (mode === 'abyss_death') {
-    const advPool = gym.questions.filter((q) => q.stage >= 2);
-    const pool = advPool.length >= 6 ? advPool : gym.questions;
-    const picked6 = shuffleArray(pool).slice(0, 6);
-    battle.runStages = splitQuestionsAcrossStages(gym, picked6);
+    battle.runStages = splitQuestionsAcrossStages(gym, shuffleArray(gym.questions));
   } else if (Array.isArray(opts.customQuestions) && opts.customQuestions.length > 0) {
     battle.runStages = splitQuestionsAcrossStages(gym, opts.customQuestions);
   } else if (mode === 'drill') {
@@ -1262,9 +1251,8 @@ function startBattle(gym, mode = 'challenge', sectionLabel = null, opts = {}) {
   battle.questionIndexInStage = 0;
   battle.globalQuestionIndex = 0;
   battle.totalQuestions = battle.runStages.reduce((sum, s) => sum + s.questions.length, 0);
-  // 零容錯死亡模式鎖定 1 格血量，答錯任何一題立即判敗
-  battle.maxPlayerHp = mode === 'abyss_death' ? 1 : 100;
-  battle.playerHp = battle.maxPlayerHp;
+  battle.maxPlayerHp = 100;
+  battle.playerHp = 100;
   battle.enemyHp = 100;
   battle.stageCorrectCount = 0;
   battle.combo = 0;
@@ -1281,7 +1269,7 @@ function startBattle(gym, mode = 'challenge', sectionLabel = null, opts = {}) {
 
   showScreen('battle');
   if (mode === 'abyss_chaos') {
-    startBattleTimer(90);
+    startBattleTimer(600);
   }
   loadStageEnemy(false);
   renderCurrentQuestion();
@@ -1413,8 +1401,9 @@ function updatePlayerStatusUI() {
 
   updatePlayerElementUI();
 
-  const isDeathMode = battle.mode === 'death';
-  const showHealBar = battle.mode === 'drill' || isDeathMode;
+  const isDeathMode = battle.mode === 'abyss_death';
+  const isDrillHealMode = battle.mode === 'drill' || battle.mode === 'abyss_chaos';
+  const showHealBar = isDrillHealMode || isDeathMode;
   el.healActionRow.classList.toggle('hidden', !showHealBar);
   if (showHealBar) {
     el.btnUsePotion.classList.toggle('hidden', isDeathMode);
@@ -1446,7 +1435,7 @@ function healPlayer(amount) {
 }
 
 function handleUsePotion() {
-  if (battle.mode !== 'drill' || battle.potions <= 0) return;
+  if ((battle.mode !== 'drill' && battle.mode !== 'abyss_chaos') || battle.potions <= 0) return;
   if (battle.playerHp <= 0 || battle.playerHp >= battle.maxPlayerHp) return;
   battle.potions--;
   healPlayer(50);
@@ -1567,7 +1556,11 @@ function handleOptionSelect(selectedIndex) {
     updatePlayerStatusUI();
 
     let comboHealGained = 0;
-    if (battle.mode === 'drill' && battle.combo > 0 && battle.combo % 3 === 0) {
+    if (
+      (battle.mode === 'drill' || battle.mode === 'abyss_chaos') &&
+      battle.combo > 0 &&
+      battle.combo % 3 === 0
+    ) {
       comboHealGained = healPlayer(25);
     }
 
@@ -1603,13 +1596,10 @@ function handleOptionSelect(selectedIndex) {
       explanation: expText
     });
 
-    let counterMsg =
-      battle.mode === 'abyss_death'
-        ? `💀 零容錯死亡模式！${stage.enemy.name}使出「${stage.enemy.attackName}」致命一擊，1 格血量歸零，挑戰失敗！`
-        : `${stage.enemy.name}使出「${stage.enemy.attackName}」反擊！訓練家失去 25 HP。`;
+    let counterMsg = `${stage.enemy.name}使出「${stage.enemy.attackName}」反擊！訓練家失去 25 HP。`;
 
     // 死亡模式：血量歸零時自動觸發 1 枝「文言傷藥」回復滿血（共 3 枝，不設其他補血）
-    if (battle.mode === 'death' && battle.playerHp <= 0 && battle.potions > 0) {
+    if (battle.mode === 'abyss_death' && battle.playerHp <= 0 && battle.potions > 0) {
       battle.potions--;
       battle.playerHp = battle.maxPlayerHp;
       audio.playHeal();
@@ -1661,7 +1651,10 @@ function advanceBattle() {
     el.enemySpriteBox.classList.add('anim-enemy-faint');
     setTimeout(() => {
       el.btnCorrectContinue.disabled = false;
-      if (battle.mode === 'drill' && battle.playerHp < battle.maxPlayerHp) {
+      if (
+        (battle.mode === 'drill' || battle.mode === 'abyss_chaos') &&
+        battle.playerHp < battle.maxPlayerHp
+      ) {
         healPlayer(25);
       }
       loadStageEnemy(true);
@@ -2274,7 +2267,7 @@ function renderPokedex() {
     <p class="dex-sections-line">${
       deathUnlocked
         ? '<strong>榮譽：</strong>「文淵狀元」赤金篆印 ｜ 已解鎖全 45 隻【鎏金異色】限定配色！'
-        : '通關「跨篇章大亂鬥（90 秒）」收服 #40–#42；零失誤通關「死亡模式（1 格血）」收服 #43–#45 並解鎖【鎏金異色】！'
+        : '通關「大亂鬥（隨機 60 題・600 秒）」收服 #40–#42；通關「死亡模式（全 827 題・3 枝自動傷藥）」收服 #43–#45 並解鎖【鎏金異色】！'
     }</p>
   `;
 
@@ -2369,7 +2362,7 @@ function enterDefeatScreen() {
     }
   }
 
-  if (battle.mode === 'drill' || battle.mode === 'death') {
+  if (battle.mode === 'drill' || battle.mode === 'abyss_chaos' || battle.mode === 'abyss_death') {
     buildAndSaveDrillReport();
     el.btnDefeatReview.classList.remove('hidden');
   } else {
